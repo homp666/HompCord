@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=HompCord
+GenericName=Discord Client
+Comment=A lightweight, native Discord client
+Exec=hompcord
+Icon=hompcord
+Terminal=false
+Categories=Network;InstantMessaging;Chat;
+StartupWMClass=hompcord

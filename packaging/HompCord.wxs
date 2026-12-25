@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="HompCord" Language="1058" Codepage="1251" Version="$(var.BuildVersion)"
+           Manufacturer="homp" UpgradeCode="{CE3AE340-8AAA-46EC-ADDB-336A398C56DC}">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser"
+             InstallPrivileges="limited" SummaryCodepage="1251"/>
+    <MajorUpgrade DowngradeErrorMessage="Уже встановлено новішу версію HompCord." AllowSameVersionUpgrades="yes"/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
+    <Icon Id="app.ico" SourceFile="apps\hompcord\assets\hompcord.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="app.ico"/>
+    <Property Id="ARPNOMODIFY" Value="1"/>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="Apps" Name="Programs">
+          <Directory Id="INSTALLDIR" Name="HompCord">
+            <Component Id="App" Guid="{438D4571-D61D-422A-BFEB-0EC0C933AC42}" Win64="yes">
+              <RegistryValue Root="HKCU" Key="Software\HompCord" Name="Version" Type="string" Value="[ProductVersion]" KeyPath="yes"/>
+              <File Id="Client" Source="dist\HompCord.exe"/>
+              <File Id="License" Source="LICENSE"/>
+              <File Id="ThirdParty" Source="THIRD_PARTY_NOTICES.md"/>
+              <File Id="About" Source="README.md"/>
+              <File Id="VoiceNotices" Source="crates\voice\NOTICE.md" Name="VOICE-NOTICES.md"/>
+              <File Id="VoiceMIT" Source="crates\voice\LICENSE-MIT"/>
+              <File Id="VoiceApache" Source="crates\voice\LICENSE-APACHE"/>
+              <Shortcut Id="ClientShortcut" Directory="ProgramMenuFolder" Name="HompCord" Target="[#Client]" WorkingDirectory="INSTALLDIR" Icon="app.ico"/>
+              <Shortcut Id="DemoShortcut" Directory="ProgramMenuFolder" Name="HompCord Demo" Target="[#Client]" Arguments="--demo" WorkingDirectory="INSTALLDIR" Icon="app.ico"/>
+              <RemoveFolder Id="RemoveHome" Directory="INSTALLDIR" On="uninstall"/>
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder"/>
+      <Directory Id="DesktopFolder">
+        <Component Id="DesktopLink" Guid="{74D0A501-288A-41A6-9E55-62784309E73B}" Win64="yes">
+          <Condition>DESKTOPLINK</Condition>
+          <RegistryValue Root="HKCU" Key="Software\HompCord" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes"/>
+          <Shortcut Id="DesktopShortcut" Name="HompCord" Target="[#Client]" WorkingDirectory="INSTALLDIR" Icon="app.ico" Description="HompCord · Windows x64"/>
+        </Component>
+      </Directory>
+    </Directory>
+    <Feature Id="Main" Title="HompCord" Level="1">
+      <ComponentRef Id="App"/>
+      <ComponentRef Id="DesktopLink"/>
+    </Feature>
+    <Property Id="DESKTOPLINK" Secure="yes"/>
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/homp666/HompCord"/>
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/homp666/HompCord/releases"/>
+    <Binary Id="HompIcon" SourceFile="apps\hompcord\assets\hompcord.ico"/>
+    <CustomAction Id="OpenClient" FileKey="Client" ExeCommand="" Execute="immediate" Return="asyncNoWait" Impersonate="yes"/>
+    <CustomAction Id="OpenDemo" FileKey="Client" ExeCommand="--demo" Execute="immediate" Return="asyncNoWait" Impersonate="yes"/>
+    <UI>
+      <TextStyle Id="Accent" FaceName="Segoe UI" Size="9" Bold="yes" Red="181" Green="52" Blue="42"/>
+      <TextStyle Id="Normal" FaceName="Segoe UI" Size="9"/>
+      <TextStyle Id="TitleFont" FaceName="Segoe UI" Size="17" Bold="yes"/>
+      <TextStyle Id="Caption" FaceName="Segoe UI" Size="9" Red="75" Green="78" Blue="88"/>
+      <Property Id="DefaultUIFont" Value="Normal"/>
+      <Dialog Id="Welcome" Width="392" Height="280" Title="Встановлення HompCord">
+        <Control Id="Logo" Type="Icon" X="20" Y="16" Width="38" Height="38" Text="HompIcon" IconSize="48" FixedSize="yes"/>
+        <Control Id="Name" Type="Text" X="68" Y="10" Width="245" Height="26" Text="{\TitleFont}HompCord"/>
+        <Control Id="Build" Type="Text" X="69" Y="38" Width="254" Height="16" Text="{\Caption}Версія [ProductVersion]   ·   Windows x64   ·   homp"/>
+        <Control Id="Step" Type="Text" X="330" Y="19" Width="54" Height="17" Text="{\Accent}1  /  3"/>
+        <Control Id="Rule" Type="Line" X="20" Y="64" Width="352" Height="1"/>
+        <Control Id="Location" Type="Text" X="20" Y="74" Width="350" Height="15" Text="{\Accent}Папка встановлення"/>
+        <Control Id="Folder" Type="Text" X="20" Y="92" Width="352" Height="28" Text="{\Caption}[INSTALLDIR]"/>
+        <Control Id="Links" Type="Text" X="20" Y="124" Width="352" Height="16" Text="{\Accent}Ярлики"/>
+        <Control Id="Intro" Type="Text" X="20" Y="142" Width="352" Height="19" Text="У меню «Пуск» з’являться HompCord і HompCord Demo."/>
+        <Control Id="Shortcut" Type="CheckBox" Property="DESKTOPLINK" CheckBoxValue="1" X="20" Y="162" Width="352" Height="17" Text="Додати ярлик HompCord на робочий стіл"/>
+        <Control Id="Info" Type="Text" X="20" Y="192" Width="352" Height="40" Text="{\Caption}Це неофіційний клієнт із доступом до сеансу Discord. Discord може обмежити акаунт. Спробуйте деморежим без входу після встановлення."/>
+        <Control Id="Line" Type="Line" X="0" Y="235" Width="392" Height="1"/>
+        <Control Id="Install" Type="PushButton" X="171" Y="245" Width="108" Height="24" Default="yes" Text="Встановити">
+          <Publish Event="EndDialog" Value="Return">1</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="286" Y="245" Width="86" Height="24" Cancel="yes" Text="Скасувати">
+          <Publish Event="EndDialog" Value="Exit">1</Publish>
+        </Control>
+      </Dialog>
+      <Dialog Id="Progress" Width="392" Height="168" Title="Встановлення HompCord" Modeless="yes">
+        <Control Id="Logo" Type="Icon" X="20" Y="16" Width="38" Height="38" Text="HompIcon" IconSize="48" FixedSize="yes"/>
+        <Control Id="Name" Type="Text" X="68" Y="18" Width="252" Height="28" Text="{\TitleFont}Встановлення"/>
+        <Control Id="Step" Type="Text" X="330" Y="19" Width="54" Height="17" Text="{\Accent}2  /  3"/>
+        <Control Id="Status" Type="Text" X="20" Y="64" Width="352" Height="23" Text="{\Caption}Підготовка файлів HompCord…">
+          <Subscribe Event="ActionText" Attribute="Text"/>
+        </Control>
+        <Control Id="Meter" Type="ProgressBar" X="20" Y="92" Width="352" Height="11" ProgressBlocks="no">
+          <Subscribe Event="SetProgress" Attribute="Progress"/>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="286" Y="130" Width="86" Height="24" Cancel="yes" Text="Скасувати">
+          <Publish Event="EndDialog" Value="Exit">1</Publish>
+        </Control>
+      </Dialog>
+      <Dialog Id="Done" Width="392" Height="183" Title="HompCord">
+        <Control Id="Logo" Type="Icon" X="20" Y="16" Width="38" Height="38" Text="HompIcon" IconSize="48" FixedSize="yes"/>
+        <Control Id="DoneText" Type="Text" X="68" Y="17" Width="259" Height="28" Text="{\TitleFont}HompCord готовий"/>
+        <Control Id="Step" Type="Text" X="330" Y="19" Width="54" Height="17" Text="{\Accent}3  /  3"/>
+        <Control Id="Hint" Type="Text" X="20" Y="67" Width="352" Height="24" Text="Відкрийте клієнт або перегляньте теми й плагіни в демочаті без входу."/>
+        <Control Id="LoginHint" Type="Text" X="20" Y="102" Width="352" Height="21" Text="{\Caption}Для входу в Discord потрібен Microsoft Edge WebView2."/>
+        <Control Id="Rule" Type="Line" X="0" Y="135" Width="392" Height="1"/>
+        <Control Id="Demo" Type="PushButton" X="20" Y="146" Width="106" Height="24" Text="Спробувати демо">
+          <Publish Event="DoAction" Value="OpenDemo" Order="1">1</Publish>
+          <Publish Event="EndDialog" Value="Return" Order="2">1</Publish>
+        </Control>
+        <Control Id="Start" Type="PushButton" X="148" Y="146" Width="130" Height="24" Default="yes" Text="Відкрити HompCord">
+          <Publish Event="DoAction" Value="OpenClient" Order="1">1</Publish>
+          <Publish Event="EndDialog" Value="Return" Order="2">1</Publish>
+        </Control>
+        <Control Id="Close" Type="PushButton" X="286" Y="146" Width="86" Height="24" Cancel="yes" Text="Закрити">
+          <Publish Event="EndDialog" Value="Return">1</Publish>
+        </Control>
+      </Dialog>
+      <InstallUISequence>
+        <Show Dialog="Welcome" After="CostFinalize">NOT Installed AND NOT REMOVE AND NOT ACTION="ADMIN"</Show>
+        <Show Dialog="Progress" Before="ExecuteAction">NOT Installed AND NOT REMOVE AND NOT ACTION="ADMIN"</Show>
+        <Show Dialog="Done" OnExit="success">NOT Installed AND NOT REMOVE AND NOT ACTION="ADMIN"</Show>
+      </InstallUISequence>
+    </UI>
+  </Product>
+</Wix>

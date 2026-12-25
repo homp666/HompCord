@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- HompCord.app's description; package.sh fills in @VERSION@. The identifier
+     matches the folders HompCord keeps its settings and cache in. -->
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>HompCord</string>
+    <key>CFBundleDisplayName</key>
+    <string>HompCord</string>
+    <key>CFBundleIdentifier</key>
+    <string>dev.HompCord.HompCord</string>
+    <key>CFBundleExecutable</key>
+    <string>hompcord</string>
+    <key>CFBundleIconFile</key>
+    <string>HompCord</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleShortVersionString</key>
+    <string>@VERSION@</string>
+    <key>CFBundleVersion</key>
+    <string>@VERSION@</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>11.0</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.social-networking</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSSupportsAutomaticGraphicsSwitching</key>
+    <true/>
+    <!-- Without it macOS ends the app the moment a call opens the microphone. -->
+    <key>NSMicrophoneUsageDescription</key>
+    <string>HompCord uses your microphone in voice calls.</string>
+    <!-- The same for the camera (Settings → Experimental → Cameras on macOS). -->
+    <key>NSCameraUsageDescription</key>
+    <string>HompCord uses your camera when you turn on video in a call.</string>
+</dict>
+</plist>
