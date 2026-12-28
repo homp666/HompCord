@@ -2013,12 +2013,14 @@ async fn run(mut rx: UnboundedReceiver<Command>, base: Emitter) {
                 let (client, em) = (http.plain_client().clone(), em.clone());
                 tokio::spawn(async move {
                     let result = async {
-                        let resp = client.get(&url).send().await?.error_for_status()?;
-                        Ok::<_, reqwest::Error>(resp.bytes().await?)
+                        if !url.starts_with("https://") {
+                            return Err("only https:// links are loaded".to_string());
+                        }
+                        let resp = client.get(&url).send().await.map_err(|e| e.without_url().to_string())?.error_for_status().map_err(|e| e.without_url().to_string())?;
+                        resp.bytes().await.map_err(|e| e.without_url().to_string())
                     }
                     .await
-                    .map(|b| std::sync::Arc::<[u8]>::from(b.to_vec()))
-                    .map_err(|e| e.without_url().to_string());
+                    .map(|b| std::sync::Arc::<[u8]>::from(b.to_vec()));
                     em.emit(Event::Bytes { url, result });
                 });
             }

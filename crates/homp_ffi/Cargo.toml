@@ -1,0 +1,27 @@
+[package]
+name = "homp_ffi"
+description = "C-ABI bridge exposing HompCord's shared Rust core (discord + homp_plugins) to iOS SwiftUI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "homp_ffi"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+chrono = "0.4"
+discord = { path = "../discord" }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+hex = "0.4"
+homp_plugins = { path = "../homp_plugins" }
+log = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "http2", "charset", "system-proxy", "json", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "fs", "io-util"] }
+url = "2"

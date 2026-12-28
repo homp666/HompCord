@@ -69,16 +69,35 @@ impl QuestVideo {
                 }
                 ctx2.request_repaint();
             };
-            // Download (the clips are a few tens of MB).
-            let bytes = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
-                Ok(rt) => rt.block_on(async {
-                    let r = reqwest::get(&url).await.and_then(|r| r.error_for_status());
-                    match r {
-                        Ok(r) => r.bytes().await.map_err(|e| e.to_string()),
-                        Err(e) => Err(e.to_string()),
-                    }
-                }),
-                Err(e) => Err(e.to_string()),
+            // Download (the clips are a few tens of MB; HTTPS only with a size cap).
+            const MAX_VIDEO_BYTES: usize = 128 * 1024 * 1024;
+            let bytes = if !url.starts_with("https://") {
+                Err("only https:// videos are allowed".to_string())
+            } else {
+                match tokio::runtime::Builder::new_current_thread().enable_all().build() {
+                    Ok(rt) => rt.block_on(async {
+                        let client = reqwest::Client::builder()
+                            .redirect(discord::http::https_only_redirects())
+                            .timeout(std::time::Duration::from_secs(60))
+                            .build()
+                            .map_err(|e| e.to_string())?;
+                        let mut resp = client
+                            .get(&url)
+                            .send()
+                            .await
+                            .and_then(|r| r.error_for_status())
+                            .map_err(|e| e.without_url().to_string())?;
+                        let mut buf = Vec::new();
+                        while let Some(chunk) = resp.chunk().await.map_err(|e| e.without_url().to_string())? {
+                            if buf.len() + chunk.len() > MAX_VIDEO_BYTES {
+                                return Err("video exceeds 128 MB limit".to_string());
+                            }
+                            buf.extend_from_slice(&chunk);
+                        }
+                        Ok(buf)
+                    }),
+                    Err(e) => Err(e.to_string()),
+                }
             };
             let bytes = match bytes {
                 Ok(b) => b,

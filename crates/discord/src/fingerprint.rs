@@ -68,6 +68,8 @@ const CHROME_MAJOR: u32 = 156;
 /// Safari version advertised on macOS (and whose handshake
 /// [`browser_emulation`] uses there: change both together).
 const SAFARI_VERSION: &str = "18.5";
+/// Safari version advertised on iOS (matched to `wreq_util::Profile::SafariIos26_2`).
+const SAFARI_IOS_VERSION: &str = "26.2";
 /// Build number of the official web client when no newer one has been
 /// looked up (the stable web client's on 2026-12-17).
 pub const CLIENT_BUILD_NUMBER: u64 = 696_846;
@@ -209,6 +211,7 @@ fn chrome_major() -> u32 {
 
 pub fn os_name() -> &'static str {
     match std::env::consts::OS {
+        "ios" => "iOS",
         "macos" => "Mac OS X",
         "windows" => "Windows",
         _ => "Linux",
@@ -217,6 +220,7 @@ pub fn os_name() -> &'static str {
 
 fn platform_token() -> &'static str {
     match std::env::consts::OS {
+        "ios" => "iPhone; CPU iPhone OS 18_7 like Mac OS X",
         "macos" => "Macintosh; Intel Mac OS X 10_15_7",
         "windows" => "Windows NT 10.0; Win64; x64",
         _ => "X11; Linux x86_64",
@@ -226,6 +230,7 @@ fn platform_token() -> &'static str {
 /// The OS version as the web client reads it out of the user agent.
 fn os_version() -> &'static str {
     match std::env::consts::OS {
+        "ios" => "18.7",
         "macos" => "10.15.7",
         "windows" => "10",
         _ => "",
@@ -233,7 +238,9 @@ fn os_version() -> &'static str {
 }
 
 pub fn browser() -> &'static str {
-    if cfg!(target_os = "macos") {
+    if cfg!(target_os = "ios") {
+        "Mobile Safari"
+    } else if cfg!(target_os = "macos") {
         "Safari"
     } else {
         "Chrome"
@@ -241,7 +248,9 @@ pub fn browser() -> &'static str {
 }
 
 pub fn browser_version() -> String {
-    if cfg!(target_os = "macos") {
+    if cfg!(target_os = "ios") {
+        SAFARI_IOS_VERSION.to_owned()
+    } else if cfg!(target_os = "macos") {
         SAFARI_VERSION.to_owned()
     } else {
         format!("{}.0.0.0", chrome_major())
@@ -250,7 +259,12 @@ pub fn browser_version() -> String {
 
 /// `User-Agent` shared by REST and the login webview.
 pub fn user_agent() -> String {
-    if cfg!(target_os = "macos") {
+    if cfg!(target_os = "ios") {
+        format!(
+            "Mozilla/5.0 ({}) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/{SAFARI_IOS_VERSION} Mobile/15E148 Safari/604.1",
+            platform_token()
+        )
+    } else if cfg!(target_os = "macos") {
         format!(
             "Mozilla/5.0 ({}) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/{SAFARI_VERSION} Safari/605.1.15",
             platform_token()
@@ -266,9 +280,9 @@ pub fn user_agent() -> String {
 
 /// The client hints Chrome attaches to every request (`Sec-CH-UA`,
 /// `-Mobile`, `-Platform`), for the version [`user_agent`] names. None on
-/// macOS, where HompCord says it is Safari, which sends none.
+/// macOS and iOS, where HompCord says it is Safari, which sends none.
 pub fn client_hints() -> Option<[(&'static str, String); 3]> {
-    if cfg!(target_os = "macos") {
+    if cfg!(any(target_os = "macos", target_os = "ios")) {
         return None;
     }
     let platform = match std::env::consts::OS {
@@ -326,7 +340,7 @@ pub fn properties() -> Properties {
     Properties {
         os: os_name(),
         browser: browser(),
-        device: "",
+        device: if cfg!(target_os = "ios") { "iPhone" } else { "" },
         device_model_name: "",
         system_locale: system_locale(),
         browser_user_agent: user_agent(),
@@ -350,7 +364,7 @@ pub fn super_properties() -> String {
 /// The `Accept-Encoding` of the browser [`user_agent`] names: Safari has no
 /// zstd.
 pub fn accept_encoding() -> &'static str {
-    if cfg!(target_os = "macos") {
+    if cfg!(any(target_os = "macos", target_os = "ios")) {
         "gzip, deflate, br"
     } else {
         "gzip, deflate, br, zstd"
@@ -399,7 +413,9 @@ pub const WEBSOCKET_HEADER_ORDER: [&str; 11] = [
 /// a few versions behind the user agent still matches it.
 pub(crate) fn browser_emulation() -> wreq_util::Emulation {
     use wreq_util::{Emulation, Platform, Profile};
-    let (profile, platform) = if cfg!(target_os = "macos") {
+    let (profile, platform) = if cfg!(target_os = "ios") {
+        (Profile::SafariIos26_2, Platform::IOS)
+    } else if cfg!(target_os = "macos") {
         (Profile::Safari18_5, Platform::MacOS)
     } else if cfg!(target_os = "linux") {
         (Profile::Chrome149, Platform::Linux)

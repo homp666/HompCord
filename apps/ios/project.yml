@@ -1,0 +1,85 @@
+name: HompCord
+options:
+  bundleIdPrefix: org.hompcord
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_BITCODE: "NO"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    MARKETING_VERSION: "0.7.0"
+    CURRENT_PROJECT_VERSION: "7"
+
+targets:
+  HompCord:
+    type: application
+    platform: iOS
+    sources:
+      - path: HompCord
+    info:
+      path: HompCord/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: uk
+        CFBundleDisplayName: HompCord
+        CFBundleShortVersionString: "0.7.0"
+        CFBundleVersion: "7"
+        LSRequiresIPhoneOS: true
+        UIRequiresFullScreen: true
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: false
+        NSFaceIDUsageDescription: "HompCord використовує Face ID для блокування доступу до інтерфейсу."
+        NSPhotoLibraryUsageDescription: "HompCord потребує доступу до фото для надсилання вкладень у чати."
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.hompcord.ios
+        PRODUCT_NAME: HompCord
+        DISPLAY_NAME: HompCord
+        INFOPLIST_FILE: HompCord/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: HompCord/HompCord-Bridging-Header.h
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/../../crates/homp_ffi/include"
+        LIBRARY_SEARCH_PATHS:
+          - "$(SRCROOT)/Frameworks"
+        OTHER_LDFLAGS:
+          - "-lhomp_ffi"
+          - "-lresolv"
+          - "-lc++"
+          - "-framework"
+          - "Security"
+          - "-framework"
+          - "SystemConfiguration"
+          - "-framework"
+          - "CoreFoundation"
+          - "-framework"
+          - "CFNetwork"
+          - "-framework"
+          - "WebKit"
+          - "-framework"
+          - "LocalAuthentication"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: "NO"
+        SUPPORTS_MACCATALYST: "NO"
+    scheme:
+      testTargets: []

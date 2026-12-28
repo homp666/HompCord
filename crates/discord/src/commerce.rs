@@ -147,11 +147,15 @@ pub struct QuestProgress {
 }
 
 /// `https://cdn.discordapp.com/<path>` for a quest asset path.
+/// Only `https://` absolute URLs are passed through; `http://` or other schemes
+/// are rejected by falling back to an empty CDN path.
 pub fn quest_asset(path: &str) -> String {
-    if path.starts_with("http") {
+    if path.starts_with("https://") {
         path.to_string()
+    } else if path.contains("://") {
+        String::new()
     } else {
-        format!("{CDN}/{path}")
+        format!("{CDN}/{}", path.trim_start_matches('/'))
     }
 }
 

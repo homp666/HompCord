@@ -629,7 +629,7 @@ fn discord_headers() -> reqwest::header::HeaderMap {
     put("sec-fetch-dest", "empty".into());
     put("sec-fetch-mode", "cors".into());
     put("sec-fetch-site", "same-origin".into());
-    if !cfg!(target_os = "macos") {
+    if !cfg!(any(target_os = "macos", target_os = "ios")) {
         put("priority", "u=1, i".into());
     }
     h
@@ -675,7 +675,7 @@ pub(crate) fn discord_client() -> wreq::Client {
         .get_or_init(|| {
             let builder = wreq::Client::builder().emulation(crate::fingerprint::browser_emulation());
             // HTTP/2 compatibility regression on Windows and Linux, December 2026.
-            let builder = if cfg!(target_os = "macos") { builder } else { builder.http1_only() };
+            let builder = if cfg!(any(target_os = "macos", target_os = "ios")) { builder } else { builder.http1_only() };
             builder
                 .cookie_store(true)
                 // (As before: a request that is redirected isn't followed.)
