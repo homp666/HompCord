@@ -1564,9 +1564,9 @@ impl HompCord {
             // (A restart isn't a sign-in: the new window doesn't start in
             // the tray.)
             let mut args: Vec<String> = std::env::args().skip(1).filter(|a| a != crate::autostart::START_MINIMIZED && a != REPLACE_RUNNING).collect();
-            // On Windows the new HompCord would otherwise ask this one to show
+            // On Windows and Linux the new HompCord would otherwise ask this one to show
             // its window and end (see `main`).
-            if cfg!(windows) {
+            if cfg!(any(windows, target_os = "linux")) {
                 args.push(REPLACE_RUNNING.into());
             }
             #[cfg(target_os = "linux")]
@@ -4736,7 +4736,7 @@ impl HompCord {
         // see-through window's backdrop.)
         self.theme.glass = self.see_through || self.theme_extra.wallpaper_texture.is_some();
         self.theme.glass_clear = (self.prefs.glass_transparency / 100.0).clamp(0.0, 1.0);
-        if if self.prefs.contrast_sync { crate::tray::system_high_contrast() } else { self.prefs.high_contrast } {
+        if if cfg!(windows) && self.prefs.contrast_sync { crate::tray::system_high_contrast() } else { self.prefs.high_contrast } {
             self.theme = self.theme.clone().high_contrast();
         }
         if let Some(c) = self.rgb_accent() {
@@ -4821,7 +4821,7 @@ impl HompCord {
         self.sensitive_masks.set(None);
     }
 
-    /// A DM or a mention arrived: the Windows notification and the sound
+    /// A DM or a mention arrived: the desktop notification and the sound
     /// (Settings → Notifications), unless you're looking at that channel.
     /// `avatar` is the sender's, still and 128 px, as Discord web's
     /// notifications ask for it.
@@ -4944,7 +4944,7 @@ impl HompCord {
     /// Appearance → "Same as Device Theme": light with Windows' light mode,
     /// your dark theme otherwise.
     fn follow_device_theme(&mut self) {
-        if !self.prefs.theme_follow_device || self.device_theme_at.is_some_and(|t| t.elapsed() < Duration::from_secs(3)) {
+        if !cfg!(windows) || !self.prefs.theme_follow_device || self.device_theme_at.is_some_and(|t| t.elapsed() < Duration::from_secs(3)) {
             return;
         }
         self.device_theme_at = Some(Instant::now());
@@ -5832,9 +5832,10 @@ impl eframe::App for HompCord {
             let embed_live = self.embed_view.as_ref().is_some_and(|v| v.idle().is_none_or(|idle| idle < Duration::from_secs(3)));
             let web_page_open = self.login_view.is_some() || self.retired_login_view.is_some() || self.captcha.as_ref().is_some_and(|c| c.view.is_some()) || embed_live;
             crate::linux::pump(ctx, web_page_open);
-            // HompCord was launched again: that one replaces this one.
-            if crate::linux::quit_asked() {
-                self.quit(ctx);
+            match crate::linux::poll_launch() {
+                Some(crate::linux::LaunchRequest::Show) => self.show_window(ctx),
+                Some(crate::linux::LaunchRequest::Quit) => self.quit(ctx),
+                None => {}
             }
         }
         self.tray_actions(ctx);

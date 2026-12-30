@@ -54,6 +54,8 @@ mod invites;
 mod hotkey;
 #[cfg(target_os = "linux")]
 mod linux;
+#[cfg(target_os = "linux")]
+mod linux_notifications;
 mod markdown;
 mod media_copy;
 mod store;
@@ -93,10 +95,26 @@ fn app_icon() -> egui::IconData {
 }
 
 fn main() -> eframe::Result<()> {
+    #[cfg(target_os = "linux")]
+    {
+        if std::env::args_os().any(|arg| arg == "--version") {
+            println!("HompCord {} (Linux {})", env!("CARGO_PKG_VERSION"), std::env::consts::ARCH);
+            return Ok(());
+        }
+        linux::prefer_x11();
+        if app::single_instance() && !std::env::args_os().any(|arg| arg == "--logout-all") {
+            match linux::hand_over(std::env::args_os().any(|arg| arg == app::REPLACE_RUNNING)) {
+                Ok(true) => return Ok(()),
+                Ok(false) => {}
+                Err(err) => {
+                    eprintln!("HompCord: could not open the desktop session ({err}).");
+                    std::process::exit(1);
+                }
+            }
+        }
+    }
     // Before anything (the log, the saved accounts) is written there.
     cache::make_folders_private();
-    #[cfg(target_os = "linux")]
-    linux::prefer_x11();
     // The uninstaller's "delete my saved login": end every saved session at
     // Discord and forget it, with no window.
     if std::env::args().any(|a| a == "--logout-all") {
@@ -173,7 +191,7 @@ fn main() -> eframe::Result<()> {
             #[cfg(target_os = "linux")]
             {
                 linux::keep_x_errors_apart(cc);
-                linux::wake_on_quit_request(&cc.egui_ctx);
+                linux::register_ui(&cc.egui_ctx);
             }
             #[cfg(target_os = "macos")]
             tray::add_edit_menu();

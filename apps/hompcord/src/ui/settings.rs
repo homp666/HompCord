@@ -1843,7 +1843,12 @@ impl HompCord {
     fn notifications_tab(&mut self, ui: &mut Ui, t: &Theme) {
         let ready = self.settings_ready(ui, t);
         section(ui, t, 0, "Overview");
-        if let Some(v) = toggle_row(ui, t, "Enable Desktop Notifications", "A Windows notification for direct messages and mentions while you're not looking at them. If you're looking for per-channel or per-server notifications, right-click the desired server icon and select Notification Settings.", self.prefs.desktop_notifications) {
+        let description = if cfg!(target_os = "linux") {
+            "Show sender names and message previews in desktop notifications for direct messages and mentions."
+        } else {
+            "A Windows notification for direct messages and mentions while you're not looking at them. If you're looking for per-channel or per-server notifications, right-click the desired server icon and select Notification Settings."
+        };
+        if let Some(v) = toggle_row(ui, t, "Enable Desktop Notifications", description, self.prefs.desktop_notifications) {
             self.prefs.desktop_notifications = v;
             self.save_prefs();
             if v {
@@ -2403,6 +2408,7 @@ impl HompCord {
         let ready = matches!(self.api_results.get("us:settings"), Some(Ok(_)));
         section(ui, t, 0, "Theme");
         let current = if self.homp_plugins.theme.base.is_empty() { "dark".to_string() } else { self.homp_plugins.theme.base.clone() };
+        #[cfg(windows)]
         if let Some(v) = toggle_row(ui, t, "Same as Device Theme", "Match Windows' light or dark mode: the Light theme in light mode, your dark theme otherwise.", self.prefs.theme_follow_device) {
             self.prefs.theme_follow_device = v;
             if v && current != "light" {
@@ -2501,7 +2507,7 @@ impl HompCord {
         }
         if no_glass {
             ui.add_space(8.0);
-            note(ui, t, "The see-through window needs Windows 11 22H2 or later, so here the panels stay opaque.");
+            note(ui, t, if cfg!(target_os = "linux") { "Transparent panels are unavailable on Linux." } else { "The see-through window needs Windows 11 22H2 or later, so here the panels stay opaque." });
         }
 
         section(ui, t, 2, "App Icon");
@@ -2555,6 +2561,7 @@ impl HompCord {
         if ready {
             self.discord_toggle(ui, t, "convert_emoticons", "Automatically convert emoticons in your messages to emojis", "For example, when you type :) Discord will convert it to 🙂", false, true);
         }
+        #[cfg(windows)]
         if let Some(v) = toggle_row(ui, t, "Spellcheck", "Underline misspelled words as you type; right-click one for corrections. Uses your Windows dictionaries.", self.prefs.spellcheck) {
             self.prefs.spellcheck = v;
             self.save_prefs();
@@ -2748,6 +2755,7 @@ impl HompCord {
             self.save_prefs();
             self.apply_theme();
         }
+        #[cfg(windows)]
         if let Some(v) = toggle_row(ui, t, "Sync contrast settings", "Follow Windows' contrast themes (Settings → Accessibility → Contrast themes).", self.prefs.contrast_sync) {
             self.prefs.contrast_sync = v;
             self.save_prefs();
@@ -2773,7 +2781,7 @@ impl HompCord {
 
         section(ui, t, 3, "Reduced Motion");
         let about = "Reduce the amount and intensity of animations, hover effects and other moving effects. Stops GIFs, animated emoji, avatars and other animations.";
-        if self.prefs.reduced_motion_sync {
+        if cfg!(windows) && self.prefs.reduced_motion_sync {
             // Windows decides: shown, not changeable.
             let on = !crate::tray::system_animations();
             side_row(ui, t, "Enable Reduced Motion", about, true, 170.0, |ui| {
@@ -2783,6 +2791,7 @@ impl HompCord {
             self.prefs.reduced_motion = v;
             self.save_prefs();
         }
+        #[cfg(windows)]
         if let Some(v) = toggle_row(ui, t, "Sync with computer setting", "Follow Windows' \"Animation effects\" switch (Settings → Accessibility → Visual effects).", self.prefs.reduced_motion_sync) {
             self.prefs.reduced_motion_sync = v;
             self.save_prefs();
@@ -2792,7 +2801,7 @@ impl HompCord {
         let about = if reduced {
             "Popouts, menus and dialogs slide and fade as they open and close. Off while Reduced Motion is on."
         } else {
-            "Popouts, menus and dialogs slide and fade as they open and close, like windows do in Windows."
+            "Popouts, menus and dialogs slide and fade as they open and close."
         };
         if let Some(v) = toggle_row(ui, t, "Open and close animations", about, self.prefs.open_animations) {
             self.prefs.open_animations = v;
@@ -4156,7 +4165,7 @@ impl HompCord {
             });
         });
         ui.add_space(16.0);
-        ui.label("Збірка від homp");
+        ui.label(if cfg!(target_os = "linux") { "Linux x86_64 · X11 / XWayland · homp" } else { "Збірка від homp" });
         ui.add_space(6.0);
         ui.hyperlink_to("Оновлення HompCord ↗", "https://github.com/homp666/HompCord/releases");
         ui.add_space(8.0);

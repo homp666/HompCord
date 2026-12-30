@@ -2,9 +2,17 @@
 Type=Application
 Name=HompCord
 GenericName=Discord Client
-Comment=A lightweight, native Discord client
+GenericName[uk]=Клієнт Discord
+Comment=Chat and join voice channels
+Comment[uk]=Чати та голосові канали
 Exec=hompcord
 Icon=hompcord
 Terminal=false
 Categories=Network;InstantMessaging;Chat;
-StartupWMClass=hompcord
+StartupWMClass=HompCord
+Actions=Demo;
+
+[Desktop Action Demo]
+Name=Try demo
+Name[uk]=Спробувати демо
+Exec=hompcord --demo

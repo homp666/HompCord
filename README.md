@@ -3,9 +3,10 @@
 </p>
 
 <h1 align="center">HompCord</h1>
-<p align="center">Неофіційний клієнт Discord для Windows x64 (Rust / egui) та iOS 16+ (SwiftUI / Rust)</p>
+<p align="center">Неофіційний клієнт Discord для Linux x86_64, Windows x64 (Rust / egui) та iOS 16+ (SwiftUI / Rust)</p>
 <p align="center">
-  <a href="https://github.com/homp666/HompCord/releases/latest/download/HompCord-Setup.msi"><strong>Завантажити для Windows (MSI)</strong></a>
+  <a href="https://github.com/homp666/HompCord/releases/tag/linux-v0.7.0"><strong>Завантажити для Linux (Arch / tar.gz)</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases/download/v0.6.0/HompCord-Setup.msi"><strong>Завантажити для Windows (MSI)</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases/tag/ios-v0.7.0"><strong>Завантажити для iOS (IPA)</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases">Усі випуски і SHA-256</a>
   &nbsp; · &nbsp; <a href="https://homp666.github.io/hompcord.html">Сайт</a>
@@ -13,7 +14,20 @@
 
 ![Демоверсія HompCord із тестовим чатом](media/chat.png)
 
-## Перший запуск
+## Linux x86_64
+
+[Пакет для Arch Linux та EndeavourOS](https://github.com/homp666/HompCord/releases/download/linux-v0.7.0/hompcord-0.7.0-1-x86_64.pkg.tar.zst) · [Архів для запуску без встановлення](https://github.com/homp666/HompCord/releases/download/linux-v0.7.0/HompCord-0.7.0-linux-x86_64.tar.gz) · [Перевірка, встановлення та залежності](packaging/linux/README.md)
+
+Після встановлення запустіть **HompCord** у меню застосунків або `hompcord --demo` у терміналі. У Wayland потрібен XWayland. Архів використовує системні бібліотеки, сумісні зі збіркою Arch.
+
+<details>
+<summary>Деморежим у Linux</summary>
+
+![HompCord 0.7.0 у Linux з тестовим чатом](media/linux.png)
+
+</details>
+
+## Перший запуск у Windows
 
 1. Якщо попередня версія вже працює, завершіть її через меню значка в треї.
 2. Відкрийте **HompCord-Setup.msi**. За бажанням позначте «Додати ярлик HompCord на робочий стіл» та натисніть «Встановити».
@@ -49,7 +63,7 @@ Get-FileHash .\HompCord-Setup.msi -Algorithm SHA256
 
 У [apps/hompcord](apps/hompcord) розташований клієнт, у [crates](crates) — бібліотеки для Discord, голосового зв’язку та плагінів. Версія інсталятора на сторінці Releases може відрізнятися від версії коду в main.
 
-Для збірки потрібні Rust 1.98 або новіший, ціль Windows x64 MSVC та [зовнішні ресурси](RESOURCES.md). Без них збірка з чистого клону неповна. Після додавання ресурсів запустіть `cargo build --locked --release -p hompcord`.
+Для [Linux](packaging/linux/README.md) є окрема інструкція. Для Windows потрібні Rust 1.98 або новіший, ціль Windows x64 MSVC та [зовнішні ресурси](RESOURCES.md). Без них збірка з чистого клону неповна. Після додавання ресурсів запустіть `cargo build --locked --release -p hompcord`.
 
 ## iOS 16+ (MVP · етап 1)
 
@@ -63,4 +77,4 @@ Get-FileHash .\HompCord-Setup.msi -Algorithm SHA256
 
 Код HompCord доступний за умовами [PolyForm Noncommercial 1.0.0](LICENSE). Для голосового модуля та сторонніх компонентів діють окремі [умови](THIRD_PARTY_NOTICES.md). Торговельні марки належать відповідним власникам.
 
-Збірка [homp](https://github.com/homp666) · Windows x64
+Збірка [homp](https://github.com/homp666) · Linux x86_64 · Windows x64 · iOS

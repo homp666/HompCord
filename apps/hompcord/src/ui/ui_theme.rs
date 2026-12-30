@@ -388,10 +388,11 @@ fn glass_popover(ui: &Ui, t: &Theme, cog: &egui::Response, glass: &mut GlassSett
                     });
                 });
                 ui.add_space(4.0);
+                #[cfg(windows)]
                 note(ui, "When off, HompCord turns solid while you use another window, like Windows' own see-through windows.");
                 if glass.unavailable {
                     ui.add_space(6.0);
-                    note(ui, "The see-through window needs Windows 11 22H2 or later, so here the panels stay opaque.");
+                    note(ui, if cfg!(target_os = "linux") { "Transparent panels are unavailable on Linux." } else { "The see-through window needs Windows 11 22H2 or later, so here the panels stay opaque." });
                 }
             });
     });

@@ -785,7 +785,7 @@ impl Default for LocalPrefs {
             windows_title_bar: None,
             frame_checked: String::new(),
             start_minimized: false,
-            desktop_notifications: true,
+            desktop_notifications: !cfg!(target_os = "linux"),
             unread_badge: true,
             taskbar_flashing: true,
             sound_message: true,
@@ -996,7 +996,7 @@ pub fn own_zoom_keys(ctx: &egui::Context) {
 
 pub fn apply_prefs(prefs: &LocalPrefs) {
     use std::sync::atomic::Ordering::Relaxed;
-    let reduced = if prefs.reduced_motion_sync { !crate::tray::system_animations() } else { prefs.reduced_motion };
+    let reduced = if cfg!(windows) && prefs.reduced_motion_sync { !crate::tray::system_animations() } else { prefs.reduced_motion };
     crate::ui::REDUCED_MOTION.store(reduced, Relaxed);
     crate::ui::motion::ENABLED.store(prefs.open_animations, Relaxed);
     crate::ui::CHAT_TEXT.store(prefs.chat_font_size.clamp(12.0, 24.0).to_bits(), Relaxed);

@@ -17,7 +17,13 @@ fn project() -> Option<directories::ProjectDirs> {
     if cfg!(test) {
         return None;
     }
-    let profile = if std::env::args_os().any(|arg| arg == "--demo") { "Demo" } else { "HompCord" };
+    // On Linux the app name alone determines the top-level XDG folder.
+    // Keep the demo away from other programs that might use ~/.config/demo.
+    let profile = match (std::env::args_os().any(|arg| arg == "--demo"), cfg!(target_os = "linux")) {
+        (true, true) => "hompcord-demo",
+        (true, false) => "Demo",
+        _ => "HompCord",
+    };
     directories::ProjectDirs::from("dev", "HompCord", profile)
 }
 

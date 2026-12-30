@@ -102,7 +102,9 @@ pub fn take_keyboard_focus(_: isize) {}
 pub fn set_quitting() {}
 #[cfg(not(windows))]
 pub fn set_window_icons(_: isize) {}
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub use crate::linux_notifications::notify;
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn notify(_: Notification) {}
 #[cfg(not(windows))]
 pub fn clear_notifications() {}

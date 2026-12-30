@@ -1,8 +1,6 @@
 #!/bin/sh
 # Installs HompCord for you only (no root needed): the program in ~/.local/bin,
-# plus its entry and icon in the app menu. Run it again to update; HompCord also
-# updates itself from then on (Settings > About), as it finds the program it
-# should replace in ~/.local/share/hompcord/install-path.
+# plus a launcher, demo shortcut and icon. Re-run to update.
 # `./install.sh --uninstall` removes it again.
 set -eu
 
@@ -12,14 +10,39 @@ data="${XDG_DATA_HOME:-$HOME/.local/share}"
 icon="$data/icons/hicolor/256x256/apps/hompcord.png"
 entry="$data/applications/hompcord.desktop"
 record="$data/hompcord/install-path"
+case "${1:-}" in
+    ""|--uninstall) ;;
+    *) echo "Usage: sh install.sh [--uninstall]" >&2; exit 2 ;;
+esac
+case "$bin" in
+    /*) ;;
+    *) echo "XDG_BIN_HOME must be an absolute path" >&2; exit 1 ;;
+esac
+case "$bin" in
+    *[!a-zA-Z0-9_./[:blank:]-]*)
+        echo "Set XDG_BIN_HOME to an absolute path without special characters." >&2; exit 1 ;;
+esac
 
 if [ "${1:-}" = "--uninstall" ]; then
+    if [ ! -f "$record" ] || [ "$(cat "$record")" != "$bin/hompcord" ]; then
+        echo "No user installation recorded for $bin/hompcord." >&2
+        exit 1
+    fi
     rm -f "$bin/hompcord" "$entry" "$icon" "$record"
     rmdir "$(dirname "$record")" 2>/dev/null || true
     echo "HompCord is uninstalled. Your settings and login stay in ~/.config/hompcord,"
     echo "~/.cache/hompcord and your keyring until you delete them."
     exit 0
 fi
+
+if [ -e "$bin/hompcord" ] && [ "$(cat "$record" 2>/dev/null || true)" != "$bin/hompcord" ]; then
+    echo "$bin/hompcord already exists outside this installer." >&2
+    exit 1
+fi
+"$here/hompcord" --version || {
+    echo "Check the shared libraries listed in README.md." >&2
+    exit 1
+}
 
 # The names on the session bus, running and startable. Prints nothing when
 # there is no session bus to ask (over SSH, under sudo) or nothing to ask it with.
@@ -46,12 +69,12 @@ install -m 755 "$here/hompcord" "$bin/.hompcord.new"
 mv -f "$bin/.hompcord.new" "$bin/hompcord"
 printf '%s\n' "$bin/hompcord" > "$record"
 install -m 644 "$here/hompcord.png" "$icon"
-sed "s|^Exec=.*|Exec=\"$bin/hompcord\"|" "$here/hompcord.desktop" > "$entry"
+sed "s|^Exec=hompcord|Exec=\"$bin/hompcord\"|" "$here/hompcord.desktop" > "$entry"
 chmod 644 "$entry"
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$(dirname "$entry")" || true
 
 echo "HompCord is installed: find it in your app menu, or run $bin/hompcord"
-echo "It keeps itself up to date (turn that off in Settings > About)."
+echo "To update, quit HompCord and run install.sh from the new release."
 if [ -n "$new_menu_folder" ]; then
     echo "If it isn't in your app menu yet, log out and back in."
 fi

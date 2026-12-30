@@ -9,7 +9,6 @@ use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write};
 use std::os::fd::AsRawFd;
 use std::os::linux::net::SocketAddrExt;
-use std::os::unix::fs::MetadataExt;
 use std::os::unix::net::{SocketAddr, UnixListener, UnixStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
@@ -141,78 +140,77 @@ pub fn open_url(url: &str) -> bool {
     }
 }
 
-/// Another launch asked this HompCord to quit (see `replace_running`).
-static QUIT_ASKED: AtomicBool = AtomicBool::new(false);
-
-/// The UI to wake when one does: the window may be hidden in the tray.
+// A second launch from the desktop should raise the existing window without
+// interrupting an active call. Only an explicit restart replaces the process.
+static SHOW: AtomicBool = AtomicBool::new(false);
+static QUIT: AtomicBool = AtomicBool::new(false);
 static UI: OnceLock<eframe::egui::Context> = OnceLock::new();
 
-/// What a launch sends the HompCord already running.
-const QUIT: &[u8] = b"quit\n";
-
-/// A second launch replaces the HompCord already running, as on Windows
-/// (`diagnostics::close_other_instances`), so only one ever runs: launching
-/// HompCord from the app menu while it was in the tray opened a second one
-/// (issue #206). The launch asks the one running to quit as the tray's Quit
-/// does, with its settings saved, waits for it to go, and from then on
-/// answers such requests itself.
-pub fn replace_running() {
-    // SAFETY: getuid has no preconditions and can't fail.
-    let uid = unsafe { libc::getuid() };
-    // An abstract socket: it exists only while its process runs, so nothing
-    // is left behind after a crash.
-    let Ok(name) = SocketAddr::from_abstract_name(format!("hompcord-{uid}")) else { return };
-    let asked = ask_to_quit(&name);
-    if asked {
-        log::info!("asked the HompCord already running to close");
-    }
-    let mut listener = take(&name, if asked { Duration::from_secs(3) } else { Duration::ZERO });
-    // Any left: versions before 0.4.45 don't listen, or one didn't close in
-    // time. Closed the way a plain `kill` does.
-    let older = other_hompcords(uid);
-    for &pid in &older {
-        log::info!("closing the older HompCord (process {pid})");
-        // SAFETY: a plain system call with a process id and a signal number.
-        unsafe { libc::kill(pid, libc::SIGTERM) };
-    }
-    if listener.is_err() && !older.is_empty() {
-        listener = take(&name, Duration::from_millis(1500));
-    }
-    let listener = match listener {
-        Ok(listener) => listener,
-        Err(e) => {
-            log::warn!("linux: another launch won't be able to close this HompCord ({e})");
-            return;
-        }
-    };
-    let spawned = std::thread::Builder::new().name("hompcord-instance".into()).spawn(move || loop {
-        wait_for_quit_request(&listener, uid);
-        log::info!("HompCord was launched again: closing this one");
-        QUIT_ASKED.store(true, Ordering::Relaxed);
-        if let Some(ui) = UI.get() {
-            ui.request_repaint();
-        }
-    });
-    if let Err(e) = spawned {
-        log::warn!("linux: another launch won't be able to close this HompCord ({e})");
-    }
-}
-
-/// As the window opens: the UI to wake when another launch asks this
-/// HompCord to quit.
-pub fn wake_on_quit_request(ui: &eframe::egui::Context) {
+pub fn register_ui(ui: &eframe::egui::Context) {
     let _ = UI.set(ui.clone());
 }
 
-/// Each frame: whether another launch asked this HompCord to quit (`true`
-/// once per request).
-pub fn quit_asked() -> bool {
-    QUIT_ASKED.swap(false, Ordering::Relaxed)
+pub enum LaunchRequest {
+    Show,
+    Quit,
 }
 
-/// Ask the HompCord listening on `name` to quit. `false` when none is.
-fn ask_to_quit(name: &SocketAddr) -> bool {
-    UnixStream::connect_addr(name).and_then(|mut running| running.write_all(QUIT)).is_ok()
+pub fn poll_launch() -> Option<LaunchRequest> {
+    if QUIT.swap(false, Ordering::Relaxed) {
+        Some(LaunchRequest::Quit)
+    } else if SHOW.swap(false, Ordering::Relaxed) {
+        Some(LaunchRequest::Show)
+    } else {
+        None
+    }
+}
+
+const RAISE: &[u8; 5] = b"show\n";
+const EXIT: &[u8; 5] = b"quit\n";
+
+fn send_request(name: &SocketAddr, request: &[u8; 5], uid: u32) -> std::io::Result<()> {
+    let mut socket = UnixStream::connect_addr(name)?;
+    if peer_uid(&socket) != Some(uid) {
+        return Err(std::io::ErrorKind::PermissionDenied.into());
+    }
+    socket.set_read_timeout(Some(Duration::from_secs(2)))?;
+    socket.set_write_timeout(Some(Duration::from_secs(1)))?;
+    socket.write_all(request)?;
+    let mut ack = [0; 2];
+    socket.read_exact(&mut ack)?;
+    if &ack != b"ok" {
+        return Err(std::io::ErrorKind::InvalidData.into());
+    }
+    Ok(())
+}
+
+/// Return true if another instance handled the launch. Bind first so two
+/// simultaneous starts cannot both open the same profile.
+pub fn hand_over(replace: bool) -> std::io::Result<bool> {
+    // SAFETY: getuid has no preconditions.
+    let uid = unsafe { libc::getuid() };
+    let name = SocketAddr::from_abstract_name(format!("hompcord-desktop-{uid}"))?;
+    let listener = match UnixListener::bind_addr(&name) {
+        Ok(listener) => listener,
+        Err(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
+            let sent = send_request(&name, if replace { EXIT } else { RAISE }, uid);
+            if sent.is_ok() && !replace {
+                return Ok(true);
+            }
+            // The first instance may already be shutting down.
+            take(&name, Duration::from_secs(5))?
+        }
+        Err(e) => return Err(e),
+    };
+    std::thread::Builder::new().name("hompcord-instance".into()).spawn(move || loop {
+        let show = wait_for_request(&listener, uid);
+        let flag = if show { &SHOW } else { &QUIT };
+        flag.store(true, Ordering::Relaxed);
+        if let Some(ui) = UI.get() {
+            ui.request_repaint();
+        }
+    })?;
+    Ok(false)
 }
 
 /// Listen on `name` once it's free, waiting up to `wait` for the HompCord
@@ -229,9 +227,9 @@ fn take(name: &SocketAddr, wait: Duration) -> std::io::Result<UnixListener> {
     }
 }
 
-/// Blocks until a program of this user's sends `QUIT`. Other users'
+/// Wait for an authenticated launch or restart request. Other users'
 /// programs can reach an abstract socket too, and are ignored.
-fn wait_for_quit_request(listener: &UnixListener, uid: u32) {
+fn wait_for_request(listener: &UnixListener, uid: u32) -> bool {
     loop {
         let mut stream = match listener.accept() {
             Ok((stream, _)) => stream,
@@ -245,9 +243,11 @@ fn wait_for_quit_request(listener: &UnixListener, uid: u32) {
             continue;
         }
         let _ = stream.set_read_timeout(Some(Duration::from_secs(1)));
-        let mut word = [0; QUIT.len()];
-        if stream.read_exact(&mut word).is_ok() && word[..] == *QUIT {
-            return;
+        let mut word = [0; 5];
+        if stream.read_exact(&mut word).is_ok() && (&word == RAISE || &word == EXIT) {
+            let _ = stream.set_write_timeout(Some(Duration::from_secs(1)));
+            let _ = stream.write_all(b"ok");
+            return &word == RAISE;
         }
     }
 }
@@ -264,48 +264,26 @@ fn peer_uid(stream: &UnixStream) -> Option<u32> {
     (got == 0).then_some(cred.uid)
 }
 
-/// Other HompCords of this user's that are running, by process id. (A
-/// program's process name is its file name, "hompcord".)
-fn other_hompcords(uid: u32) -> Vec<i32> {
-    let me = std::process::id();
-    let Ok(processes) = std::fs::read_dir("/proc") else { return Vec::new() };
-    processes
-        .flatten()
-        .filter_map(|p| p.file_name().to_str()?.parse::<u32>().ok())
-        .filter(|&pid| pid != me)
-        .filter(|pid| std::fs::metadata(format!("/proc/{pid}")).is_ok_and(|m| m.uid() == uid))
-        .filter(|pid| std::fs::read_to_string(format!("/proc/{pid}/comm")).is_ok_and(|name| name.trim_end() == "hompcord"))
-        .filter_map(|pid| i32::try_from(pid).ok())
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn a_launch_asks_the_running_one_to_quit_and_takes_over() {
+    fn second_launch_raises_and_restart_replaces() {
         let name = SocketAddr::from_abstract_name(format!("hompcord-test-{}", std::process::id())).unwrap();
-        // SAFETY: as in `replace_running`.
+        // SAFETY: getuid has no preconditions.
         let uid = unsafe { libc::getuid() };
-        // Nothing running yet.
-        assert!(!ask_to_quit(&name));
         let running = take(&name, Duration::ZERO).unwrap();
-        // The name is held while it runs.
-        assert!(take(&name, Duration::from_millis(100)).is_err());
+        assert!(take(&name, Duration::from_millis(50)).is_err());
         let answered = std::thread::spawn(move || {
-            wait_for_quit_request(&running, uid);
-            // Exiting lets go of the name.
-            drop(running);
+            assert!(wait_for_request(&running, uid));
+            assert!(!wait_for_request(&running, uid));
         });
-        // Anything but the request is ignored.
-        let mut other = UnixStream::connect_addr(&name).unwrap();
-        other.write_all(b"hello").unwrap();
-        drop(other);
-        assert!(ask_to_quit(&name));
+        UnixStream::connect_addr(&name).unwrap().write_all(b"hello").unwrap();
+        send_request(&name, RAISE, uid).unwrap();
+        send_request(&name, EXIT, uid).unwrap();
         answered.join().unwrap();
-        // The new launch then takes the name.
-        assert!(take(&name, Duration::from_secs(3)).is_ok());
+        assert!(take(&name, Duration::ZERO).is_ok());
     }
 
     #[test]
@@ -329,13 +307,5 @@ mod tests {
         let got: Vec<_> = cmd.get_envs().collect();
         assert_eq!(got.len(), 1);
         assert!(got.contains(&(OsStr::new("GDK_BACKEND"), None)));
-    }
-
-    #[test]
-    fn this_process_is_never_an_older_hompcord() {
-        // SAFETY: as in `replace_running`.
-        let uid = unsafe { libc::getuid() };
-        let me = i32::try_from(std::process::id()).unwrap();
-        assert!(!other_hompcords(uid).contains(&me));
     }
 }

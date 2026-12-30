@@ -1,4 +1,7 @@
 {
+  "Show sender names and message previews in desktop notifications for direct messages and mentions.": "Показувати імена відправників і текст приватних повідомлень та згадок у сповіщеннях робочого столу.",
+  "Transparent panels are unavailable on Linux.": "Прозорі панелі недоступні в Linux.",
+  "Popouts, menus and dialogs slide and fade as they open and close.": "Вікна, меню та діалоги плавно з’являються та зникають.",
   "Requires Windows 11 with Windows Hello set up. Local files are not encrypted.": "Потрібна Windows 11 із налаштованим Windows Hello. Локальні файли не шифруються.",
   "Verify at startup and hide notification previews. Locking closes HompCord, including calls. Reopen to unlock.": "Підтвердження під час запуску й приховування тексту сповіщень. Блокування програми або Windows закриє HompCord і завершить дзвінки. Щоб розблокувати, відкрийте програму знову.",
   "Available outside the demo on Windows 11 with Windows Hello configured.": "Доступно поза деморежимом у Windows 11 із налаштованим Windows Hello.",

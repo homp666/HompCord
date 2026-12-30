@@ -191,8 +191,6 @@ pub fn close_other_instances() {
     if std::env::var_os("HOMPCORD_KEEP_OTHERS").is_some() {
         return;
     }
-    #[cfg(target_os = "linux")]
-    crate::linux::replace_running();
     #[cfg(windows)]
     {
         // Through their tray icon first: the one polite close that makes a
