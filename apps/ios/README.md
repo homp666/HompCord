@@ -1,6 +1,6 @@
 # HompCord · iPhone та iPad
 
-[HompCord 0.7.0 · збірка 9 для iOS 16+](https://github.com/homp666/HompCord/releases/download/v0.7.0/HompCord-iOS.ipa). Перевірено старт і демо в симуляторі. Вхід на фізичному iPhone не підтверджений.
+[HompCord 0.7.0 · збірка 11 для iOS 16+](https://github.com/homp666/HompCord/releases/download/v0.7.0/HompCord-iOS.ipa). Перевірено старт і демо в симуляторі. Вхід на фізичному iPhone не підтверджений.
 
 ## Збірка 11 для iOS
 
