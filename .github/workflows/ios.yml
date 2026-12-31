@@ -2,7 +2,7 @@ name: iOS Build
 
 on:
   push:
-    branches: [feat/ios]
+    branches: [main, feat/ios]
     tags: ["ios-v*"]
     paths:
       - "Cargo.toml"

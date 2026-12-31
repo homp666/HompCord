@@ -1,6 +1,10 @@
 # HompCord · iPhone та iPad
 
-Робоча гілка для iOS 16+. Готовність застосунку до щоденного використання ще не підтверджена.
+[HompCord 0.7.0 · збірка 9 для iOS 16+](https://github.com/homp666/HompCord/releases/download/v0.7.0/HompCord-iOS.ipa). Перевірено старт і демо в симуляторі. Вхід на фізичному iPhone не підтверджений.
+
+## Встановлення
+
+IPA не має підпису Apple. Користувачам Linux доступний [SideStore](https://docs.sidestore.io/docs/installation/prerequisites). Спочатку виконайте [інструкцію встановлення SideStore](https://docs.sidestore.io/docs/installation/install). Збережіть IPA у «Файли» на iPhone й виберіть його для підпису та встановлення в SideStore. Не передавайте нікому пароль, QR-код, файл сполучення чи коди підтвердження.
 
 ## Архітектура
 

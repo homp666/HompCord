@@ -3,16 +3,17 @@
 </p>
 
 <h1 align="center">HompCord</h1>
-<p align="center">Неофіційний клієнт Discord для Linux x86_64, Windows x64 (Rust / egui) та iOS 16+ (Rust / egui / Metal / SwiftUI)</p>
+<p align="center">Неофіційний клієнт Discord для Linux x86_64, Windows x64, macOS (Rust / egui) та iOS 16+ (Rust / egui / Metal / SwiftUI)</p>
 <p align="center">
   <a href="https://github.com/homp666/HompCord/releases/tag/v0.7.0"><strong>Завантажити для Linux (Arch / tar.gz)</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases/download/v0.7.0/HompCord-Setup.msi"><strong>Завантажити для Windows (MSI)</strong></a>
-  &nbsp; · &nbsp; <a href="apps/ios/README.md"><strong>Тестова збірка iOS</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases/download/v0.7.0/HompCord-0.7.0-macos-universal.dmg"><strong>macOS (DMG)</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases/download/v0.7.0/HompCord-iOS.ipa"><strong>iOS (IPA без підпису)</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases">Усі випуски і SHA-256</a>
   &nbsp; · &nbsp; <a href="https://homp666.github.io/hompcord.html">Сайт</a>
 </p>
 
-## HompCord 0.7.0 · Windows і Linux
+## HompCord 0.7.0 · Linux, Windows, macOS та iOS
 
 У **Налаштуваннях → Оформлення → Theme Studio** виберіть два кольори градієнта або додайте третій посередині. Змініть кут та інтенсивність і подивіться, як виглядатиме повідомлення на цьому тлі. Індикатор контрасту допоможе оцінити читабельність тексту.
 
@@ -71,14 +72,25 @@ Get-FileHash .\HompCord-Setup.msi -Algorithm SHA256
 
 Для [Linux](packaging/linux/README.md) є окрема інструкція. Для Windows потрібні Rust 1.98 або новіший, ціль Windows x64 MSVC та [зовнішні ресурси](RESOURCES.md). Без них збірка з чистого клону неповна. Після додавання ресурсів запустіть `cargo build --locked --release -p hompcord`.
 
-## iPhone та iPad · тестова гілка
+## macOS · Apple Silicon та Intel
+
+Відкрийте універсальний DMG і перетягніть HompCord у «Програми». У застосунку локальний підпис ad hoc. Він не має підпису Developer ID і нотаризації Apple, тому macOS може заблокувати запуск. Перевірено склад універсального файла, вікно входу й деморежим на комп’ютері GitHub Actions. Вхід в обліковий запис та дзвінки на Mac не перевірено.
+
+[Як зібрати застосунок для Mac](packaging/macos/README.md)
+
+## iPhone та iPad · iOS 16+
 
 У [мобільному клієнті](apps/ios/README.md) екран входу й навігацію між серверами та чатами малює Rust/egui через Metal. Вікно розмови, системні діалоги й налаштування використовують SwiftUI. Для перевірки без облікового запису виберіть **Спробувати демо**. У налаштуваннях відкрийте **Theme Studio**, щоб створити власну тему чату.
 
-На пристроях із iOS 16+ потрібно перевірити вхід, відновлення сесії та роботу на різних розмірах екрана. Голосові дзвінки й трансляції в цій гілці ще недоступні.
+Збірка 9 поширюється без підпису. Завантаження IPA не встановлює програму. Для підпису й встановлення підійде [SideStore](https://docs.sidestore.io/docs/installation/prerequisites) або AltStore Classic. На симуляторі перевірено старт і деморежим. Вхід на фізичному iPhone не підтверджено. Голосові дзвінки й трансляції на iOS поки недоступні.
+
+<p align="center">
+  <img src="media/iphone-start.png" width="240" alt="Стартовий екран HompCord на симуляторі iPhone">
+  <img src="media/iphone-demo.png" width="240" alt="Демосервери й канали на симуляторі iPhone">
+</p>
 
 ## Ліцензія
 
 Код HompCord доступний за умовами [PolyForm Noncommercial 1.0.0](LICENSE). Для голосового модуля та сторонніх компонентів діють окремі [умови](THIRD_PARTY_NOTICES.md). Торговельні марки належать відповідним власникам.
 
-Збірка [homp](https://github.com/homp666) · Linux x86_64 · Windows x64 · iOS
+Збірка [homp](https://github.com/homp666) · Linux x86_64 · Windows x64 · macOS · iOS
