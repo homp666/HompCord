@@ -7,16 +7,31 @@ set -eu
 
 dmg=$(ls dist/HompCord-*-macos-universal.dmg | head -n 1)
 out=dist/smoke
-mount=$(mktemp -d)
+work=$(mktemp -d)
+mount="$work/mount"
+app="$work/HompCord.app"
+mkdir "$mount"
+attached=0
+pid=""
+cleanup() {
+    if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi
+    if [ "$attached" = 1 ]; then hdiutil detach "$mount" >/dev/null || return; fi
+    rm -rf "$work"
+}
+trap cleanup EXIT
+export HOME="$work/profile"
+mkdir -p "$HOME"
 mkdir -p "$out"
 
 plutil -lint packaging/macos/Info.plist
 hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$mount" >/dev/null
-rm -rf /Applications/HompCord.app
-cp -R "$mount/HompCord.app" /Applications/
+attached=1
+ditto "$mount/HompCord.app" "$app"
 hdiutil detach "$mount" >/dev/null
-codesign --verify --strict --verbose=1 /Applications/HompCord.app
-echo "architectures: $(lipo -archs /Applications/HompCord.app/Contents/MacOS/hompcord)"
+attached=0
+codesign --verify --strict --verbose=1 "$app"
+lipo "$app/Contents/MacOS/hompcord" -verify_arch arm64 x86_64
+echo "architectures: $(lipo -archs "$app/Contents/MacOS/hompcord")"
 
 system_profiler SPDisplaysDataType | grep -E "Chipset Model|Metal|Resolution" || true
 
@@ -28,13 +43,15 @@ cpu_seconds() {
 # start <name> [flag]: run HompCord for 30 seconds (its OpenGL renderer goes to
 # the log), measure the last 10, then screenshot and stop it.
 start() {
-    RUST_LOG="info,hompcord=debug,egui_glow::painter=debug" /Applications/HompCord.app/Contents/MacOS/hompcord ${2:-} >"$out/$1.log" 2>&1 &
+    RUST_LOG="info,hompcord=debug,egui_glow::painter=debug" "$app/Contents/MacOS/hompcord" ${2:-} >"$out/$1.log" 2>&1 &
     pid=$!
     sleep 20
     before=$(cpu_seconds "$pid")
     sleep 10
     after=$(cpu_seconds "$pid")
-    screencapture -x "$out/$1.png" || echo "no screenshot for $1"
+    if [ "$1" = demo ] && [ "${GITHUB_ACTIONS:-}" = true ]; then
+        screencapture -x "$out/demo.png" || echo "no demo screenshot"
+    fi
     if ! kill -0 "$pid" 2>/dev/null || grep -q "panicked" "$out/$1.log"; then
         echo "HompCord ($1) quit or panicked:"
         tail -n 60 "$out/$1.log"
@@ -45,6 +62,7 @@ start() {
     grep -E "opengl (version|renderer)" "$out/$1.log" || true
     kill "$pid"
     wait "$pid" || true
+    pid=""
 }
 
 start login
