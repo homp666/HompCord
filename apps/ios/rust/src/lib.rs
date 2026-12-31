@@ -219,3 +219,120 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod navigation_tests {
+    use super::*;
+
+    fn snapshot() -> Snapshot {
+        serde_json::from_str(r##"{"home":true,"demo":true,"selected":"10","guilds":[{"id":"10","title":"Homp House"}],"channels":[{"id":"18446744073709551001","title":"# новини"}]}"##).unwrap()
+    }
+
+    #[test]
+    fn channel_id_survives_a_tablet_rotation_and_tap() {
+        let mut ui = Mobile {
+            data: snapshot(),
+            ..Mobile::default()
+        };
+        ui.frame(1024., 768., 2., 0.);
+        ui.frame(768., 1024., 2., 0.1);
+        ui.touch(0, 190., 166.);
+        ui.frame(768., 1024., 2., 0.2);
+        ui.touch(2, 190., 166.);
+        ui.frame(768., 1024., 2., 0.3);
+        assert_eq!(ui.action.to_bytes(), b"channel:18446744073709551001");
+        ui.frame(768., 1024., 2., 0.4);
+        assert!(ui.action.to_bytes().is_empty());
+    }
+
+    #[test]
+    fn tapping_direct_messages_clears_guild() {
+        let mut ui = Mobile {
+            data: snapshot(),
+            ..Mobile::default()
+        };
+        ui.frame(390., 844., 3., 0.);
+        ui.touch(0, 40., 87.);
+        ui.frame(390., 844., 3., 0.1);
+        ui.touch(2, 40., 87.);
+        ui.frame(390., 844., 3., 0.2);
+        assert_eq!(ui.action.to_bytes(), b"guild:");
+    }
+
+    #[test]
+    fn metal_receives_atlas_then_valid_vertex_and_index_buffers() {
+        #[derive(Default)]
+        struct Stats {
+            atlas: bool,
+            batches: usize,
+            valid: bool,
+        }
+        extern "C" fn upload(
+            view: *mut c_void,
+            _: u32,
+            _: u32,
+            w: u32,
+            h: u32,
+            full: bool,
+            pixels: *const u8,
+        ) {
+            let s = unsafe { &mut *view.cast::<Stats>() };
+            s.atlas |= full && w > 0 && h > 0 && !pixels.is_null();
+        }
+        extern "C" fn draw(
+            view: *mut c_void,
+            v: *const c_void,
+            n: usize,
+            indices: *const u32,
+            count: usize,
+            _: f32,
+            _: f32,
+            _: f32,
+            _: f32,
+        ) {
+            let s = unsafe { &mut *view.cast::<Stats>() };
+            s.batches += 1;
+            s.valid &= s.atlas
+                && !v.is_null()
+                && n > 0
+                && count % 3 == 0
+                && unsafe { std::slice::from_raw_parts(indices, count) }
+                    .iter()
+                    .all(|i| (*i as usize) < n);
+        }
+        let handle = hc_ui_new();
+        let mut stats = Stats {
+            valid: true,
+            ..Stats::default()
+        };
+        let view = std::ptr::addr_of_mut!(stats).cast();
+        unsafe {
+            let result = hc_ui_render(
+                handle,
+                c"{}".as_ptr(),
+                390.,
+                844.,
+                3.,
+                0.,
+                view,
+                upload,
+                draw,
+            );
+            assert!(!result.is_null());
+            assert!(hc_ui_render(
+                handle,
+                c"{".as_ptr(),
+                390.,
+                844.,
+                3.,
+                0.1,
+                view,
+                upload,
+                draw
+            )
+            .is_null());
+            hc_ui_free(handle);
+        }
+        assert!(stats.valid && stats.batches > 0);
+    }
+}

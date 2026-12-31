@@ -3,11 +3,11 @@
 </p>
 
 <h1 align="center">HompCord</h1>
-<p align="center">Неофіційний клієнт Discord для Linux x86_64, Windows x64 (Rust / egui) та iOS 16+ (SwiftUI / Rust)</p>
+<p align="center">Неофіційний клієнт Discord для Linux x86_64, Windows x64 (Rust / egui) та iOS 16+ (Rust / egui / Metal / SwiftUI)</p>
 <p align="center">
   <a href="https://github.com/homp666/HompCord/releases/tag/v0.7.0"><strong>Завантажити для Linux (Arch / tar.gz)</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases/download/v0.7.0/HompCord-Setup.msi"><strong>Завантажити для Windows (MSI)</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases/tag/ios-v0.7.0"><strong>Завантажити для iOS (IPA)</strong></a>
+  &nbsp; · &nbsp; <a href="apps/ios/README.md"><strong>Тестова збірка iOS</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases">Усі випуски і SHA-256</a>
   &nbsp; · &nbsp; <a href="https://homp666.github.io/hompcord.html">Сайт</a>
 </p>
@@ -71,13 +71,11 @@ Get-FileHash .\HompCord-Setup.msi -Algorithm SHA256
 
 Для [Linux](packaging/linux/README.md) є окрема інструкція. Для Windows потрібні Rust 1.98 або новіший, ціль Windows x64 MSVC та [зовнішні ресурси](RESOURCES.md). Без них збірка з чистого клону неповна. Після додавання ресурсів запустіть `cargo build --locked --release -p hompcord`.
 
-## iOS 16+ (MVP · етап 1)
+## iPhone та iPad · тестова гілка
 
-У [apps/ios](apps/ios) розташований нативний **SwiftUI**-клієнт для iPhone/iPad (iOS 16.0+), який працює поверх спільного Rust-ядра [crates/homp_ffi](crates/homp_ffi) (`discord` + `homp_plugins`).
+У [мобільному клієнті](apps/ios/README.md) екран входу й навігацію між серверами та чатами малює Rust/egui через Metal. Вікно розмови, системні діалоги й налаштування використовують SwiftUI. Для перевірки без облікового запису виберіть **Спробувати демо**. У налаштуваннях відкрийте **Theme Studio**, щоб створити власну тему чату.
 
-- Режим **Спробувати демо** без входу та авторизація через `https://discord.com/login` у приватному `WKWebView` зі збереженням токена в **iOS Keychain**.
-- Сервери, канали, DM, відповіді, редагування/видалення (`MessageLogger`), реакції, піни, пошук, профілі, вкладення (`PhotosPicker` / Files), усі **32 плагіни** `homp_plugins`, CSS-теми та QuickCSS, Face ID Lock.
-- Непідписаний `HompCord-iOS.ipa` доступний у випуску [`ios-v0.7.0`](https://github.com/homp666/HompCord/releases/tag/ios-v0.7.0) для встановлення через AltStore / SideStore / Sideloadly / TrollStore. Інструкція зі збірки: [apps/ios/README.md](apps/ios/README.md).
+На пристроях із iOS 16+ потрібно перевірити вхід, відновлення сесії та роботу на різних розмірах екрана. Голосові дзвінки й трансляції в цій гілці ще недоступні.
 
 ## Ліцензія
 
