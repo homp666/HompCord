@@ -60,6 +60,7 @@ struct SettingsView: View {
 
                 // Themes section
                 Section("Зовнішній вигляд і теми") {
+                    NavigationLink("Theme Studio") { ThemeStudio() }
                     Picker("Базова тема", selection: Binding(
                         get: { store.themeConfig.base },
                         set: { newBase in

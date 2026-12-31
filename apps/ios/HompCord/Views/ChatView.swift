@@ -107,7 +107,7 @@ struct ChatView: View {
                     }
                     .padding(.vertical, 10)
                 }
-                .background(palette.bgPrimary)
+                .background(StudioBackground())
                 .onChange(of: messages.last?.id) { lastId in
                     if let lastId {
                         withAnimation(.easeOut(duration: 0.2)) {

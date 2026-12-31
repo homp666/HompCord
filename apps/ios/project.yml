@@ -8,14 +8,14 @@ options:
 
 settings:
   base:
-    SWIFT_VERSION: "5.9"
+    SWIFT_VERSION: "5.0"
     IPHONEOS_DEPLOYMENT_TARGET: "16.0"
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_BITCODE: "NO"
     CODE_SIGNING_ALLOWED: "NO"
     CODE_SIGNING_REQUIRED: "NO"
     MARKETING_VERSION: "0.7.0"
-    CURRENT_PROJECT_VERSION: "7"
+    CURRENT_PROJECT_VERSION: "8"
 
 targets:
   HompCord:
@@ -29,7 +29,7 @@ targets:
         CFBundleDevelopmentRegion: uk
         CFBundleDisplayName: HompCord
         CFBundleShortVersionString: "0.7.0"
-        CFBundleVersion: "7"
+        CFBundleVersion: "8"
         LSRequiresIPhoneOS: true
         UIRequiresFullScreen: true
         NSAppTransportSecurity:

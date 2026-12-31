@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/discord", "crates/homp_plugins", "crates/voice", "crates/homp_ffi", "apps/hompcord", "apps/setup"]
+members = ["apps/ios/rust", "crates/discord", "crates/homp_plugins", "crates/voice", "crates/homp_ffi", "apps/hompcord", "apps/setup"]
 # Everything but the Windows installer: `cargo run` at the root starts HompCord,
 # and `cargo build` builds only HompCord. build-installer.cmd builds the
 # installer by name (-p hompcord-setup), and --workspace still takes it in.

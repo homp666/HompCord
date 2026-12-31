@@ -3345,6 +3345,7 @@ dependencies = [
  "discord",
  "futures-util",
  "hex",
+ "homp_mobile",
  "homp_plugins",
  "log",
  "reqwest",
@@ -3353,6 +3354,15 @@ dependencies = [
  "sha2",
  "tokio",
  "url",
+]
+
+[[package]]
+name = "homp_mobile"
+version = "0.7.0"
+dependencies = [
+ "egui",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

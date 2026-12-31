@@ -3,6 +3,7 @@
 //! All functions catch panics across the FFI boundary and return heap-allocated
 //! UTF-8 JSON strings that callers must release with `homp_string_free`.
 
+pub use homp_mobile::{hc_ui_free, hc_ui_input, hc_ui_new, hc_ui_render};
 mod demo;
 mod plugins;
 mod theme;

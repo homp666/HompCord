@@ -73,7 +73,7 @@ export CARGO_INCREMENTAL=0
 echo "==> Building libhomp_ffi.a for $RUST_TARGET ($SDK)..."
 cd "$ROOT_DIR"
 rustup target add "$RUST_TARGET" >/dev/null 2>&1 || true
-cargo build $CARGO_FLAGS -p homp_ffi --target "$RUST_TARGET"
+cargo build --locked $CARGO_FLAGS -p homp_ffi --target "$RUST_TARGET"
 
 mkdir -p "$FRAMEWORKS_DIR"
 cp "$ROOT_DIR/target/$RUST_TARGET/$PROFILE_DIR/libhomp_ffi.a" "$FRAMEWORKS_DIR/libhomp_ffi.a"
