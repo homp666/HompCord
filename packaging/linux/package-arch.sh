@@ -2,6 +2,7 @@
 # Build for the local Arch x86_64 system without installing or elevating.
 set -eu
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+release=$(sed -n 's/^pkgrel=//p' packaging/linux/PKGBUILD.in)
 archive="HompCord-$version-linux-x86_64.tar.gz"
 (cd dist && sha256sum -c "$archive.sha256")
 sum=$(sha256sum "dist/$archive" | cut -d' ' -f1)
@@ -23,6 +24,6 @@ exec /usr/bin/pacman "$@"
 EOF
 chmod +x "$work/build-pacman"
 (cd "$work" && PKG_DIR="$work" PACMAN="$work/build-pacman" PACKAGER="homp666 <homp666@users.noreply.github.com>" makepkg --noconfirm --nosign)
-pkg="hompcord-$version-1-x86_64.pkg.tar.zst"
+pkg="hompcord-$version-$release-x86_64.pkg.tar.zst"
 cp "$work/$pkg" "$out/"
 (cd "$out" && sha256sum "$pkg" > "$pkg.sha256")

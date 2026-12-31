@@ -1,4 +1,9 @@
 {
+  "Open Discord in web mode": "Відкрити Discord у вебрежимі",
+  "Back to HompCord login": "Повернутися до входу в HompCord",
+  "Open Discord in browser": "Відкрити Discord у браузері",
+  "HompCord could not finish signing in": "HompCord не завершив вхід",
+  "Web mode opens Discord directly in a private window inside HompCord. Sign in again there.": "У вебрежимі Discord відкриється у приватному вікні всередині HompCord. Там потрібно увійти ще раз.",
   "Show sender names and message previews in desktop notifications for direct messages and mentions.": "Показувати імена відправників і текст приватних повідомлень та згадок у сповіщеннях робочого столу.",
   "Transparent panels are unavailable on Linux.": "Прозорі панелі недоступні в Linux.",
   "Popouts, menus and dialogs slide and fade as they open and close.": "Вікна, меню та діалоги плавно з’являються та зникають.",

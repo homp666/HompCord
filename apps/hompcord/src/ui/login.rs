@@ -37,6 +37,27 @@ impl HompCord {
                     }
                 }
             }
+            #[cfg(target_os = "linux")]
+            if !self.adding_account {
+                let label = if self.login.web_only { "Back to HompCord login" } else { "Open Discord in web mode" };
+                ui.allocate_new_ui(UiBuilder::new().max_rect(area), |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        if super::button::Button::secondary(label).show(ui, &t).clicked() {
+                            self.retire_login_view();
+                            self.login.web_only = !self.login.web_only;
+                            self.login.stalled = false;
+                            self.login.open_error = None;
+                            self.login.no_runtime = false;
+                            self.login.notice = None;
+                            ctx.request_repaint();
+                        }
+                        if ui.link(crate::i18n::tr("Open Discord in browser")).clicked() {
+                            ctx.open_url(egui::OpenUrl::new_tab("https://discord.com/app"));
+                        }
+                    });
+                    area.min.y = ui.min_rect().bottom() + 6.0;
+                });
+            }
             match self.login.open_error.clone() {
                 // WebView2 couldn't start: say so, and offer another go (and,
                 // where it isn't installed, Microsoft's installer first).
@@ -46,7 +67,8 @@ impl HompCord {
                     let rect = Rect::from_center_size(area.center(), vec2(area.width().min(440.0), if no_runtime { 220.0 } else { 160.0 }));
                     ui.allocate_new_ui(UiBuilder::new().max_rect(rect), |ui| {
                         ui.vertical_centered(|ui| {
-                            ui.label(crate::style::bold(crate::i18n::tr("Couldn't open the login page")).size(20.0).color(t.header_primary));
+                            let heading = if self.login.stalled { "HompCord could not finish signing in" } else { "Couldn't open the login page" };
+                            ui.label(crate::style::bold(crate::i18n::tr(heading)).size(20.0).color(t.header_primary));
                             ui.add_space(8.0);
                             let detail = if no_runtime {
                                 crate::i18n::tr("Discord's login page needs Microsoft's WebView2 Runtime, which isn't on this PC. Install it, then choose Try Again.").to_string()
@@ -63,6 +85,7 @@ impl HompCord {
                             }
                             let again = if no_runtime { super::button::Button::secondary("Try Again") } else { super::button::Button::primary("Try Again") };
                             if again.show(ui, &t).clicked() {
+                                self.login.stalled = false;
                                 self.login.open_error = None;
                                 self.login.no_runtime = false;
                             }

@@ -204,12 +204,29 @@ impl Answers {
     }
 }
 
+const CONNECTING: &str = "kept the page from connecting to Discord's gateway";
+const LOGIN_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+
+fn stalled(start: Option<std::time::Instant>, now: std::time::Instant) -> bool {
+    start.is_some_and(|at| now.saturating_duration_since(at) >= LOGIN_WAIT)
+}
+
+#[test]
+fn login_deadline_only_applies_after_connecting() {
+    assert!(include_str!("login-handoff.js").contains(CONNECTING));
+    let start = std::time::Instant::now();
+    assert!(!stalled(None, start + LOGIN_WAIT * 100));
+    assert!(!stalled(Some(start), start + LOGIN_WAIT / 2));
+    assert!(stalled(Some(start), start + LOGIN_WAIT));
+}
+
 pub struct LoginView {
     view: WebView,
     /// Its WebView2 folder (see [`page_context`]), kept for as long as the view.
     _context: Box<WebContext>,
     /// WebView2's browser or the page's process stopped: the page is gone.
     failed: Receiver<()>,
+    waiting_since: Arc<Mutex<Option<std::time::Instant>>>,
     tokens: Receiver<String>,
     /// Problems the page reports that need the person's attention.
     notes: Receiver<String>,
@@ -429,6 +446,7 @@ impl LoginView {
         rect: egui::Rect,
         pixels_per_point: f32,
         background: egui::Color32,
+        web_only: bool,
         proxy: impl Fn(discord::http::PageRequest, Arc<AtomicBool>, crate::backend::PageReply) + 'static,
     ) -> Result<Self, String> {
         #[cfg(target_os = "linux")]
@@ -451,13 +469,13 @@ impl LoginView {
         let nav_link = send_link.clone();
         let (nav_ctx, popup_ctx, ipc_ctx) = (ctx.clone(), ctx.clone(), ctx.clone());
         let mut context = page_context();
+        let waiting_since = Arc::new(Mutex::new(None));
+        let waiting = waiting_since.clone();
         let builder = WebViewBuilder::new_with_web_context(&mut context)
             .with_url("https://discord.com/login")
-            .with_user_agent(discord::fingerprint::user_agent())
             .with_incognito(true)
             .with_devtools(false)
             .with_background_color((background.r(), background.g(), background.b(), 255))
-            .with_initialization_script(script)
             .with_navigation_handler(move |url| {
                 if allowed_navigation(&url) {
                     return true;
@@ -483,6 +501,14 @@ impl LoginView {
                 wry::NewWindowResponse::Deny
             })
             .with_download_started_handler(|_, _| false)
+            .with_bounds(bounds(rect, pixels_per_point));
+        // Web mode uses Discord directly, with a fresh private page and no
+        // initialization script, native IPC, or custom browser identity.
+        let builder = if web_only {
+            builder
+        } else {
+            builder.with_user_agent(discord::fingerprint::user_agent())
+            .with_initialization_script(script)
             .with_ipc_handler(move |request| {
                 if !discord_origin(&request.uri().to_string()) {
                     return;
@@ -531,6 +557,14 @@ impl LoginView {
                         }
                     }
                 } else if let Some(message) = body.strip_prefix(&diag_prefix) {
+                    // Only start the deadline once the page has moved on to
+                    // connecting. Never time out a password, CAPTCHA or MFA form.
+                    if cfg!(target_os = "linux") && message.starts_with(CONNECTING) {
+                        if let Ok(mut start) = waiting.lock() {
+                            start.get_or_insert_with(std::time::Instant::now);
+                        }
+                        ipc_ctx.request_repaint_after(LOGIN_WAIT);
+                    }
                     log::info!("login page: {message}");
                 } else if let Some(env) = body.strip_prefix(&env_prefix) {
                     // (Taken here, before the token that follows it is.)
@@ -547,14 +581,14 @@ impl LoginView {
                     }
                 }
             })
-            .with_bounds(bounds(rect, pixels_per_point));
+        };
         let view = build_hidden(builder, parent).map_err(|e| format!("Couldn't open Discord's login page: {e}"))?;
         let (send_failed, failed) = sync_channel(1);
         #[cfg(windows)]
         watch_processes(&view, send_failed, ctx.clone());
         #[cfg(not(windows))]
         drop(send_failed);
-        Ok(Self { view, _context: context, failed, tokens, notes, links, answers, answer_fn, calls, ctx: ctx.clone() })
+        Ok(Self { view, waiting_since, _context: context, failed, tokens, notes, links, answers, answer_fn, calls, ctx: ctx.clone() })
     }
 
     /// Give the page the answers Discord has sent it since the last frame.
@@ -592,7 +626,10 @@ impl LoginView {
         self.tokens.try_recv().ok()
     }
 
-    /// Whether the page has gone for good (see `watch_processes`).
+    pub fn stalled(&self) -> bool {
+        self.waiting_since.lock().is_ok_and(|start| stalled(*start, std::time::Instant::now()))
+    }
+
     pub fn failed(&self) -> bool {
         self.failed.try_recv().is_ok()
     }

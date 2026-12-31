@@ -36,6 +36,8 @@ const PROFILES_KEPT: usize = 300;
 
 #[derive(Default)]
 pub struct LoginState {
+    pub web_only: bool,
+    pub stalled: bool,
     /// Shown in the notice bar above the login page.
     pub notice: Option<String>,
     /// Why the login page couldn't be opened (WebView2 failed to start).
@@ -5012,6 +5014,11 @@ impl HompCord {
         }
         if self.screen != Screen::Login {
             self.retire_login_view();
+            if self.login.stalled {
+                self.login.open_error = None;
+                self.login.stalled = false;
+            }
+            self.login.web_only = false;
             return;
         }
         let Some(rect) = self.login.webview_rect else { return };
@@ -5022,7 +5029,7 @@ impl HompCord {
                 let _ = commands.send(Command::PageRequest { request, wanted, reply });
             };
             let started = Instant::now();
-            match crate::login_view::LoginView::open(frame, &self.ctx, rect, ppp, self.theme.bg_tertiary, proxy) {
+            match crate::login_view::LoginView::open(frame, &self.ctx, rect, ppp, self.theme.bg_tertiary, self.login.web_only, proxy) {
                 Ok(v) => {
                     log::info!("login: login page opened ({} ms)", started.elapsed().as_millis());
                     self.login_view = Some(v);
@@ -5059,6 +5066,17 @@ impl HompCord {
             self.retire_login_view();
             self.login_handed_at = Some(Instant::now());
             self.login_with_token(token);
+        } else if v.stalled() {
+            self.retire_login_view();
+            self.login.stalled = true;
+            self.login.webview_rect = None;
+            let detail = if self.adding_account {
+                "Try Again"
+            } else {
+                "Web mode opens Discord directly in a private window inside HompCord. Sign in again there."
+            };
+            self.login.open_error = Some(crate::i18n::tr(detail).to_owned());
+            self.ctx.request_repaint();
         } else if v.failed() {
             // (After the login: one that came before the page went still counts.)
             self.retire_login_view();
@@ -5070,7 +5088,7 @@ impl HompCord {
         }
     }
 
-    fn retire_login_view(&mut self) {
+    pub(crate) fn retire_login_view(&mut self) {
         if let Some(v) = self.login_view.take() {
             v.retire();
             self.retired_login_view = Some((v, Instant::now()));

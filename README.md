@@ -5,20 +5,26 @@
 <h1 align="center">HompCord</h1>
 <p align="center">Неофіційний клієнт Discord для Linux x86_64, Windows x64 (Rust / egui) та iOS 16+ (SwiftUI / Rust)</p>
 <p align="center">
-  <a href="https://github.com/homp666/HompCord/releases/tag/linux-v0.7.0"><strong>Завантажити для Linux (Arch / tar.gz)</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases/download/v0.6.0/HompCord-Setup.msi"><strong>Завантажити для Windows (MSI)</strong></a>
+  <a href="https://github.com/homp666/HompCord/releases/tag/v0.7.0"><strong>Завантажити для Linux (Arch / tar.gz)</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases/download/v0.7.0/HompCord-Setup.msi"><strong>Завантажити для Windows (MSI)</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases/tag/ios-v0.7.0"><strong>Завантажити для iOS (IPA)</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases">Усі випуски і SHA-256</a>
   &nbsp; · &nbsp; <a href="https://homp666.github.io/hompcord.html">Сайт</a>
 </p>
 
-![Демоверсія HompCord із тестовим чатом](media/chat.png)
+## HompCord 0.7.0 · Windows і Linux
+
+У **Налаштуваннях → Оформлення → Theme Studio** виберіть два кольори градієнта або додайте третій посередині. Змініть кут та інтенсивність і подивіться, як виглядатиме повідомлення на цьому тлі. Індикатор контрасту допоможе оцінити читабельність тексту.
+
+Натисніть **Застосувати тему**, щоб змінити оформлення. Щоб повернутися до палітри пізніше, дайте їй назву та натисніть **Зберегти тему**. Локально можна зберегти до 12 тем. Якщо ви використовуєте власний CSS або QuickCSS, вимкніть його перед застосуванням градієнта.
+
+![Theme Studio у деморежимі HompCord 0.7.0](media/hompcord-studio.png)
 
 ## Linux x86_64
 
-[Пакет для Arch Linux та EndeavourOS](https://github.com/homp666/HompCord/releases/download/linux-v0.7.0/hompcord-0.7.0-1-x86_64.pkg.tar.zst) · [Архів для запуску без встановлення](https://github.com/homp666/HompCord/releases/download/linux-v0.7.0/HompCord-0.7.0-linux-x86_64.tar.gz) · [Перевірка, встановлення та залежності](packaging/linux/README.md)
+[Пакет для Arch Linux та EndeavourOS](https://github.com/homp666/HompCord/releases/download/v0.7.0/hompcord-0.7.0-3-x86_64.pkg.tar.zst) · [Архів для запуску без встановлення](https://github.com/homp666/HompCord/releases/download/v0.7.0/HompCord-0.7.0-linux-x86_64.tar.gz) · [Перевірка, встановлення та залежності](packaging/linux/README.md)
 
-Після встановлення запустіть **HompCord** у меню застосунків або `hompcord --demo` у терміналі. У Wayland потрібен XWayland. Архів використовує системні бібліотеки, сумісні зі збіркою Arch.
+Після встановлення запустіть **HompCord** у меню застосунків або `hompcord --demo` у терміналі. Пакет 0.7.0-3 встановлює залежність `gst-plugins-good`, потрібну для аудіо на сторінці входу. У Wayland потрібен XWayland. Архів використовує системні бібліотеки, сумісні зі збіркою Arch.
 
 <details>
 <summary>Деморежим у Linux</summary>
@@ -35,11 +41,11 @@
 
 Для сторінки входу потрібен [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Оновлення встановлюються вручну поверх попередньої версії. Щоб видалити програму, вийдіть з облікових записів, закрийте клієнт і відкрийте «Інстальовані програми» в параметрах Windows.
 
-## Теми та плагіни
+## Плагіни
 
 Угорі налаштувань відкрийте **Плагіни HompCord**. Натисніть зірочку біля назви, щоб закріпити плагін. Виберіть **Лише закріплені**, щоб шукати серед обраних. Зірочка зберігає позицію плагіна в списку, а перемикач праворуч вмикає його.
 
-![Пошук і закріплення плагінів](media/plugins.png)
+![Пошук і закріплення плагінів](media/hompcord-plugins.png)
 
 <details>
 <summary>Переглянути теми та вікно «Про програму»</summary>
@@ -61,7 +67,7 @@ Get-FileHash .\HompCord-Setup.msi -Algorithm SHA256
 
 ## Вихідний код 0.7.0
 
-У [apps/hompcord](apps/hompcord) розташований клієнт, у [crates](crates) — бібліотеки для Discord, голосового зв’язку та плагінів. Версія інсталятора на сторінці Releases може відрізнятися від версії коду в main.
+У [apps/hompcord](apps/hompcord) розташований клієнт, у [crates](crates) — бібліотеки для Discord, голосового зв’язку та плагінів. Готові збірки для обох систем доступні у [випуску 0.7.0](https://github.com/homp666/HompCord/releases/tag/v0.7.0).
 
 Для [Linux](packaging/linux/README.md) є окрема інструкція. Для Windows потрібні Rust 1.98 або новіший, ціль Windows x64 MSVC та [зовнішні ресурси](RESOURCES.md). Без них збірка з чистого клону неповна. Після додавання ресурсів запустіть `cargo build --locked --release -p hompcord`.
 

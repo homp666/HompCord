@@ -1,17 +1,16 @@
 # Build with makepkg in a temporary directory alongside the verified release tarball.
 pkgname=hompcord
 pkgver=0.7.0
-pkgrel=1
+pkgrel=3
 pkgdesc='Unofficial native Discord client with themes, plugins and voice chat'
 arch=('x86_64')
 url='https://github.com/homp666/HompCord'
 license=('LicenseRef-PolyForm-Noncommercial-1.0.0')
-depends=('glibc>=2.43' libgcc libstdc++ libsoup3 alsa-lib dbus gtk3 webkit2gtk-4.1 gst-plugins-base-libs libx11 libxcb
+depends=('glibc>=2.43' libgcc libstdc++ libsoup3 alsa-lib dbus gtk3 webkit2gtk-4.1 gst-plugins-base-libs gst-plugins-good libx11 libxcb
          libxkbcommon libxkbcommon-x11 libglvnd openssl xdg-utils)
 optdepends=('xorg-xwayland: Wayland desktops'
             'org.freedesktop.secrets: save your session with KWallet or GNOME Keyring'
             'gst-libav: video playback'
-            'gst-plugins-good: additional media formats'
             'gst-plugins-bad: additional encoders and decoders'
             'gst-plugin-pipewire: desktop sharing on Wayland'
             'xdg-desktop-portal: window picker for desktop sharing'
