@@ -257,7 +257,18 @@ impl DemoState {
             json!([]),
             None,
         );
-        messages.insert(C_GENERAL, vec![m1, m2, m3, m4]);
+        let mut general = vec![m1, m2, m3, m4];
+        // Match the desktop demo conversation without using any account data.
+        for (offset, author, content) in [
+            (195, MIRA, "**Studio night**\nWe’re picking a theme for **Homp House** tonight.\n• Meet in Hangout at 8\n• Bring a colour combo from Themes\n• Star a favourite in HompCord Plugins"),
+            (205, ZOE, "Midnight blue with coral highlights. I’ve got the cover ready."),
+            (215, KAI, "Just pinned my first plugin. Does that switch it on?"),
+            (225, MIRA, "No, the star just keeps it at the top ✨"),
+        ] {
+            let (id, timestamp) = id_at(offset);
+            general.push(make_msg(id, C_GENERAL, author, content, timestamp, false, json!([]), json!([]), None));
+        }
+        messages.insert(C_GENERAL, general);
 
         // #homp-plugins
         let (p1, pt1) = id_at(240);

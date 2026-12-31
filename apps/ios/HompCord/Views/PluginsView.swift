@@ -23,16 +23,20 @@ struct PluginsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Toggle(isOn: $pinnedOnly) {
-                        Label("Лише закріплені (\(store.pinnedPluginIds.count))", systemImage: "star.fill")
-                            .foregroundStyle(palette.textNormal)
+                HStack(spacing: 8) {
+                    DesktopSearch(query: $query, prompt: "Пошук плагінів")
+                    Button { pinnedOnly.toggle() } label: {
+                        Image(systemName: pinnedOnly ? "star.fill" : "star")
+                            .foregroundStyle(pinnedOnly ? Color.yellow : palette.textMuted)
+                            .frame(width: 44, height: 44)
+                            .background(palette.bgSecondary, in: RoundedRectangle(cornerRadius: 8))
                     }
-                    .tint(Color(hexRGB: 0xF0B232))
-                    .listRowBackground(palette.bgCard)
+                    .accessibilityLabel("Лише закріплені")
+                    .buttonStyle(.plain)
                 }
-
-                Section("Плагіни HompCord (\(filtered.count)/\(store.plugins.count))") {
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                Section("Плагіни · \(filtered.count)/\(store.plugins.count)") {
                     ForEach(filtered) { plugin in
                         let pinned = store.pinnedPluginIds.contains(plugin.id)
                         HStack(alignment: .center, spacing: 10) {
@@ -79,17 +83,19 @@ struct PluginsView: View {
                             .labelsHidden()
                             .tint(palette.accent)
                         }
-                        .padding(.vertical, 3)
-                        .listRowBackground(palette.bgCard)
+                        .padding(12)
+                        .background(palette.bgSecondary, in: RoundedRectangle(cornerRadius: 10))
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
+                        .listRowSeparator(.hidden)
                     }
                 }
             }
             .scrollContentBackground(.hidden)
             .background(palette.bgPrimary)
-            .searchable(text: $query, prompt: "Пошук плагінів")
-            .navigationTitle("Плагіни")
-            .toolbarBackground(palette.bgSecondary, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+            .listStyle(.plain)
+            .safeAreaInset(edge: .top, spacing: 0) { DesktopHeader(title: "Плагіни HompCord", glyph: "\u{EA86}") }
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $selectedPlugin) { plugin in
                 PluginDetailSheet(pluginId: plugin.id)
                     .environmentObject(store)

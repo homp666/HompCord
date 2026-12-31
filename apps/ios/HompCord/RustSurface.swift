@@ -4,16 +4,18 @@ import SwiftUI
 struct MobileRow: Encodable {
     let id: String
     let title: String
+    let kind: Int
 }
 
 struct MobileSnapshot: Encodable {
     var home = false
-    var demo = false
-    var connected = false
+    var title = ""
     var selected = ""
-    var guilds: [MobileRow] = []
+    var active = ""
     var channels: [MobileRow] = []
-    var accent: UInt32 = 0
+    var background: UInt32 = 0
+    var foreground: UInt32 = 0
+    var muted: UInt32 = 0
 }
 
 struct RustSurface: UIViewRepresentable {

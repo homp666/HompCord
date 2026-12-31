@@ -4,6 +4,9 @@ import UniformTypeIdentifiers
 
 struct ChatView: View {
     let channel: DiscordChannel
+    var revealChannels: (() -> Void)? = nil
+    var split = false
+    @Environment(\.dismiss) private var dismiss
 
     @EnvironmentObject private var store: HompStore
     @Environment(\.hompPalette) private var palette
@@ -43,9 +46,10 @@ struct ChatView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            channelHeader
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 6) {
+                    LazyVStack(alignment: .leading, spacing: 1) {
                         if store.loadingChannels.contains(channel.id) && messages.isEmpty {
                             ProgressView("Завантаження повідомлень…")
                                 .padding(.top, 40)
@@ -107,7 +111,7 @@ struct ChatView: View {
                     }
                     .padding(.vertical, 10)
                 }
-                .background(StudioBackground())
+                .scrollDismissesKeyboard(.interactively)
                 .onChange(of: messages.last?.id) { lastId in
                     if let lastId {
                         withAnimation(.easeOut(duration: 0.2)) {
@@ -138,26 +142,8 @@ struct ChatView: View {
 
             composerBar
         }
-        .background(palette.bgPrimary)
-        .navigationTitle(channel.isDM ? channel.displayTitle : "#\(channel.displayTitle)")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(palette.bgSecondary, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button { showPins = true } label: {
-                    Image(systemName: "pin.fill")
-                }
-                Button { showSearch = true } label: {
-                    Image(systemName: "magnifyingglass")
-                }
-                if channel.guildId != nil {
-                    Button { showMembers = true } label: {
-                        Image(systemName: "person.2")
-                    }
-                }
-            }
-        }
+        .background(StudioBackground())
+        .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             store.loadChannel(channel)
         }
@@ -209,6 +195,30 @@ struct ChatView: View {
             }
             Button("Скасувати", role: .cancel) {}
         }
+    }
+
+    private var channelHeader: some View {
+        HStack(spacing: 0) {
+            if !split {
+                Button {
+                    if let revealChannels { revealChannels() } else { dismiss() }
+                } label: { DesktopIcon("\u{E72B}", "Назад") }
+            }
+            Text(channel.isDM ? "\u{F102A}" : channel.isVoice ? "\u{F1010}" : "\u{F1001}")
+                .font(.custom("lucide", fixedSize: 20))
+                .padding(.leading, split ? 14 : 0).accessibilityHidden(true)
+            Text(channel.displayTitle).font(.headline).foregroundStyle(palette.headerPrimary)
+                .lineLimit(1).padding(.leading, 6)
+            Spacer(minLength: 0)
+            Button { showPins = true } label: { DesktopIcon("\u{E718}", "Закріплені") }
+            if channel.guildId != nil {
+                Button { showMembers = true } label: { DesktopIcon("\u{E716}", "Учасники") }
+            }
+            Button { showSearch = true } label: { DesktopIcon("\u{E721}", "Пошук") }
+        }
+        .foregroundStyle(palette.textMuted)
+        .frame(height: 52).background(palette.bgPrimary)
+        .overlay(alignment: .bottom) { Divider() }
     }
 
     private var composerBar: some View {
@@ -288,7 +298,7 @@ struct ChatView: View {
                 }
             }
 
-            HStack(alignment: .bottom, spacing: 8) {
+            HStack(alignment: .bottom, spacing: 0) {
                 Menu {
                     PhotosPicker(selection: $photoItems, maxSelectionCount: 10, matching: .images) {
                         Label("Фото з галереї", systemImage: "photo.on.rectangle")
@@ -299,21 +309,17 @@ struct ChatView: View {
                         Label("Вибрати файл", systemImage: "doc")
                     }
                 } label: {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 28))
-                        .foregroundStyle(palette.textMuted)
+                    DesktopIcon("\u{E710}", "Додати вкладення").foregroundStyle(palette.textMuted)
                 }
-                .padding(.bottom, 5)
 
                 TextField(
-                    channel.isDM ? "Написати \(channel.displayTitle)…" : "Повідомлення у #\(channel.displayTitle)…",
+                    channel.isDM ? "Написати \(channel.displayTitle)…" : "Написати в #\(channel.displayTitle)…",
                     text: $draftText,
                     axis: .vertical
                 )
                 .lineLimit(1...5)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
-                .background(palette.inputBg, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .font(.callout)
+                .padding(.vertical, 11)
                 .foregroundStyle(palette.textNormal)
                 .onChange(of: draftText) { newValue in
                     if !newValue.isEmpty && Date().timeIntervalSince(lastTypingSent) > 6 {
@@ -322,21 +328,29 @@ struct ChatView: View {
                     }
                 }
 
-                Button {
-                    Task { await submit() }
+                Menu {
+                    ForEach(["👍","❤️","😂","🎉","🔥","👀","✨","🙂"], id: \.self) { emoji in
+                        Button(emoji) { draftText.append(emoji) }
+                    }
                 } label: {
-                    Image(systemName: editingMessage != nil ? "checkmark.circle.fill" : "arrow.up.circle.fill")
-                        .font(.system(size: 30))
-                        .foregroundStyle(canSend ? palette.accent : palette.textMuted.opacity(0.45))
+                    DesktopIcon("\u{E76E}", "Емодзі").foregroundStyle(palette.textMuted)
                 }
-                .disabled(!canSend || isSending)
-                .padding(.bottom, 4)
+                if canSend || editingMessage != nil {
+                    Button { Task { await submit() } } label: {
+                        Image(systemName: editingMessage != nil ? "checkmark" : "paperplane.fill")
+                            .frame(width: 44, height: 44)
+                            .foregroundStyle(palette.accent)
+                    }
+                    .accessibilityLabel("Надіслати")
+                    .disabled(!canSend || isSending)
+                }
             }
-            .padding(.horizontal, 12)
+            .padding(.vertical, 3)
+            .background(palette.inputBg, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(palette.textMuted.opacity(0.12)))
+            .padding(.horizontal, 10)
             .padding(.bottom, 8)
-            .padding(.top, 4)
         }
-        .background(palette.bgSecondaryAlt)
     }
 
     private var canSend: Bool {

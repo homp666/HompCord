@@ -1,6 +1,14 @@
 import SwiftUI
 
 extension Color {
+    // A non-zero high byte distinguishes opaque black from an unset color in egui.
+    var packedRGB: UInt32 {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a) else { return 0 }
+        func byte(_ value: CGFloat) -> UInt32 { UInt32(min(255, max(0, (value * 255).rounded()))) }
+        return 0xff000000 | (byte(r) << 16) | (byte(g) << 8) | byte(b)
+    }
+
     init(hexRGB: UInt32, alpha: Double = 1.0) {
         self.init(
             .sRGB,
@@ -47,13 +55,13 @@ struct HompPalette: Equatable {
         case "onyx":
             return HompPalette(
                 base: "onyx",
-                bgPrimary: Color(hexRGB: 0x070709),
-                bgSecondary: Color(hexRGB: 0x0E0E11),
+                bgPrimary: Color(hexRGB: 0x000000),
+                bgSecondary: Color(hexRGB: 0x000000),
                 bgSecondaryAlt: Color(hexRGB: 0x050507),
                 bgTertiary: Color(hexRGB: 0x000000),
                 bgFloating: Color(hexRGB: 0x16161B),
                 bgCard: Color(hexRGB: 0x121217),
-                inputBg: Color(hexRGB: 0x19191F),
+                inputBg: Color(hexRGB: 0x101013),
                 textNormal: Color(hexRGB: 0xF2F3F5),
                 textMuted: Color(hexRGB: 0x8E929B),
                 headerPrimary: .white,
@@ -65,15 +73,15 @@ struct HompPalette: Equatable {
         case "ash":
             return HompPalette(
                 base: "ash",
-                bgPrimary: Color(hexRGB: 0x313338),
-                bgSecondary: Color(hexRGB: 0x2B2D31),
+                bgPrimary: Color(hexRGB: 0x323339),
+                bgSecondary: Color(hexRGB: 0x2C2D32),
                 bgSecondaryAlt: Color(hexRGB: 0x232428),
                 bgTertiary: Color(hexRGB: 0x1E1F22),
                 bgFloating: Color(hexRGB: 0x1F2024),
-                bgCard: Color(hexRGB: 0x2B2D31),
-                inputBg: Color(hexRGB: 0x383A40),
+                bgCard: Color(hexRGB: 0x2C2D32),
+                inputBg: Color(hexRGB: 0x393A41),
                 textNormal: Color(hexRGB: 0xDBDEE1),
-                textMuted: Color(hexRGB: 0x949BA4),
+                textMuted: Color(hexRGB: 0xABACB2),
                 headerPrimary: Color(hexRGB: 0xF2F3F5),
                 textLink: Color(hexRGB: 0x00A8FC),
                 accent: Color(hexRGB: 0x5865F2),
@@ -83,15 +91,15 @@ struct HompPalette: Equatable {
         default: // "dark"
             return HompPalette(
                 base: "dark",
-                bgPrimary: Color(hexRGB: 0x1A1B1E),
-                bgSecondary: Color(hexRGB: 0x141518),
-                bgSecondaryAlt: Color(hexRGB: 0x101114),
-                bgTertiary: Color(hexRGB: 0x0B0C0F),
-                bgFloating: Color(hexRGB: 0x222429),
-                bgCard: Color(hexRGB: 0x202227),
-                inputBg: Color(hexRGB: 0x26282E),
-                textNormal: Color(hexRGB: 0xECEDEF),
-                textMuted: Color(hexRGB: 0x9297A1),
+                bgPrimary: Color(hexRGB: 0x1A1A1E),
+                bgSecondary: Color(hexRGB: 0x121214),
+                bgSecondaryAlt: Color(hexRGB: 0x121214),
+                bgTertiary: Color(hexRGB: 0x121214),
+                bgFloating: Color(hexRGB: 0x242429),
+                bgCard: Color(hexRGB: 0x202024),
+                inputBg: Color(hexRGB: 0x222327),
+                textNormal: Color(hexRGB: 0xEFEFF1),
+                textMuted: Color(hexRGB: 0x96979E),
                 headerPrimary: .white,
                 textLink: Color(hexRGB: 0x3BA5E8),
                 accent: Color(hexRGB: 0x5865F2),

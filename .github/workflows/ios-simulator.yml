@@ -42,6 +42,9 @@ jobs:
           }
           launch start
           launch demo --demo
+          for screen in channels friends plugins settings studio; do
+            launch "$screen" --demo "--$screen"
+          done
           xcrun simctl shutdown "$device"
       - uses: actions/upload-artifact@v4
         if: always()

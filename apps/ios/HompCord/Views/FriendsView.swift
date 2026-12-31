@@ -72,16 +72,18 @@ struct FriendsView: View {
             }
             .scrollContentBackground(.hidden)
             .background(palette.bgPrimary)
-            .searchable(text: $search, prompt: "Пошук друзів")
-            .navigationTitle("Друзі")
-            .toolbarBackground(palette.bgSecondary, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showGlobalSearch = true } label: {
-                        Image(systemName: "magnifyingglass")
-                    }
-                }
+            .listStyle(.plain)
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(spacing: 0) {
+                    DesktopHeader(title: "Друзі", glyph: "\u{F100C}")
+                        .overlay(alignment: .trailing) {
+                            Button { showGlobalSearch = true } label: {
+                                DesktopIcon("\u{E721}", "Пошук повідомлень").foregroundStyle(palette.textMuted)
+                            }
+                        }
+                    DesktopSearch(query: $search, prompt: "Пошук друзів").padding(12)
+                }.background(palette.bgPrimary)
             }
             .navigationDestination(isPresented: Binding(
                 get: { activeDM != nil },

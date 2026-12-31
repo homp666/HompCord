@@ -15,7 +15,7 @@ settings:
     CODE_SIGNING_ALLOWED: "NO"
     CODE_SIGNING_REQUIRED: "NO"
     MARKETING_VERSION: "0.7.0"
-    CURRENT_PROJECT_VERSION: "9"
+    CURRENT_PROJECT_VERSION: "10"
 
 targets:
   HompCord:
@@ -23,13 +23,20 @@ targets:
     platform: iOS
     sources:
       - path: HompCord
+      - path: ../../packaging/macos/lucide-hompcord.ttf
+        buildPhase: resources
+      - path: ../../packaging/macos/LICENSE-Lucide
+        buildPhase: resources
+      - path: ../../media/hompcord.png
+        buildPhase: resources
     info:
       path: HompCord/Info.plist
       properties:
         CFBundleDevelopmentRegion: uk
         CFBundleDisplayName: HompCord
         CFBundleShortVersionString: "0.7.0"
-        CFBundleVersion: "9"
+        CFBundleVersion: "10"
+        UIAppFonts: [lucide-hompcord.ttf]
         LSRequiresIPhoneOS: true
         UIRequiresFullScreen: true
         NSAppTransportSecurity:

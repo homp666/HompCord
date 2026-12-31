@@ -3,11 +3,42 @@ import SwiftUI
 struct MainShellView: View {
     @EnvironmentObject private var store: HompStore
     @Environment(\.hompPalette) private var palette
+    @AppStorage("studio.active") private var studio = Data()
     @State private var selectedTab = 0
+
+    init() {
+        #if targetEnvironment(simulator)
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("--demo") {
+            if args.contains("--friends") { _selectedTab = State(initialValue: 1) }
+            if args.contains("--plugins") { _selectedTab = State(initialValue: 2) }
+            if args.contains("--studio") || args.contains("--settings") { _selectedTab = State(initialValue: 3) }
+        }
+        #endif
+    }
+
+    private var colors: HompPalette {
+        guard let theme = try? JSONDecoder().decode(GradientPreset.self, from: studio) else { return palette }
+        var result = palette
+        func surface(_ base: Double, _ tint: Double) -> Color {
+            func component(_ shift: Int) -> Double {
+                let value = Double((theme.start >> shift) & 255)
+                return (base + tint * theme.intensity * value) / 255
+            }
+            return Color(red: component(16), green: component(8), blue: component(0))
+        }
+        result.bgPrimary = surface(18, 0.13)
+        result.bgSecondary = surface(11, 0.10)
+        result.bgSecondaryAlt = result.bgSecondary
+        result.bgTertiary = surface(9, 0.09)
+        result.bgCard = surface(23, 0.14)
+        result.inputBg = surface(26, 0.15)
+        return result
+    }
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            ChannelsHomeView()
+            ChannelsHomeView(selectedTab: $selectedTab)
                 .tabItem {
                     Label("Чати", systemImage: "bubble.left.and.bubble.right.fill")
                 }
@@ -25,12 +56,13 @@ struct MainShellView: View {
                 }
                 .tag(2)
 
-            SettingsView()
+            SettingsView(selectedTab: $selectedTab)
                 .tabItem {
                     Label("Налаштування", systemImage: "gearshape.fill")
                 }
                 .tag(3)
         }
+        .environment(\.hompPalette, colors)
         .tint(palette.accent)
         .toolbarBackground(palette.bgSecondaryAlt, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)

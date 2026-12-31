@@ -2,6 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
+    @Binding var selectedTab: Int
+    @State private var showStudio = false
     @EnvironmentObject private var store: HompStore
     @Environment(\.hompPalette) private var palette
 
@@ -14,9 +16,9 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            List {
                 // Account section
-                Section("Акаунт") {
+                Section {
                     HStack(spacing: 12) {
                         AvatarView(user: store.currentUser, size: 46)
                         VStack(alignment: .leading, spacing: 2) {
@@ -30,6 +32,31 @@ struct SettingsView: View {
                     }
                     .listRowBackground(palette.bgCard)
 
+                }
+                Section {
+                    Button { selectedTab = 2 } label: {
+                        HStack(spacing: 0) {
+                            DesktopIcon("\u{EA86}", "Плагіни")
+                            Text("Плагіни HompCord")
+                            Spacer()
+                            DesktopIcon("\u{E76C}", "Відкрити")
+                        }.foregroundStyle(palette.textNormal)
+                    }
+                    .listRowBackground(palette.bgSecondary)
+                    Button { showStudio = true } label: {
+                        HStack(spacing: 0) {
+                            Image(systemName: "paintpalette.fill").frame(width: 44, height: 44)
+                            Text("Оформлення")
+                            Spacer()
+                            Text("Theme Studio").font(.caption).foregroundStyle(palette.textMuted)
+                            DesktopIcon("\u{E76C}", "Відкрити")
+                        }.foregroundStyle(palette.textNormal)
+                    }
+                    .listRowBackground(palette.bgSecondary)
+                } header: {
+                    Text("HOMPCORD").font(.caption.bold()).foregroundStyle(Color(hexRGB: 0xff5939))
+                }
+                Section("Акаунт") {
                     Picker("Статус", selection: Binding(
                         get: { store.myStatus },
                         set: { store.updatePresence(status: $0, customText: store.myCustomText) }
@@ -60,7 +87,6 @@ struct SettingsView: View {
 
                 // Themes section
                 Section("Зовнішній вигляд і теми") {
-                    NavigationLink("Theme Studio") { ThemeStudio() }
                     Picker("Базова тема", selection: Binding(
                         get: { store.themeConfig.base },
                         set: { newBase in
@@ -202,7 +228,7 @@ struct SettingsView: View {
 
                 // About section
                 Section("Про HompCord") {
-                    LabeledContent("Версія", value: "0.7.0 (iOS MVP)")
+                    LabeledContent("Версія", value: "0.7.0 (10)")
                         .listRowBackground(palette.bgCard)
                     LabeledContent("Ядро", value: "Rust discord + homp_plugins")
                         .listRowBackground(palette.bgCard)
@@ -216,11 +242,15 @@ struct SettingsView: View {
             }
             .scrollContentBackground(.hidden)
             .background(palette.bgPrimary)
-            .navigationTitle("Налаштування")
-            .toolbarBackground(palette.bgSecondary, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+            .listStyle(.plain)
+            .safeAreaInset(edge: .top, spacing: 0) { DesktopHeader(title: "Налаштування", glyph: "\u{E713}") }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $showStudio) { ThemeStudio() }
             .onAppear {
                 customStatusDraft = store.myCustomText
+                #if targetEnvironment(simulator)
+                if store.mode == .demo && ProcessInfo.processInfo.arguments.contains("--studio") { showStudio = true }
+                #endif
                 quickCSS = store.themeConfig.quickCss
                 if let src = store.themeConfig.source, src.hasPrefix("https://") {
                     themeURL = src

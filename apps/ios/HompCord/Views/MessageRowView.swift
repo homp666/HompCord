@@ -32,22 +32,22 @@ struct MessageRowView: View {
                         .foregroundStyle(palette.textMuted)
                         .lineLimit(1)
                 }
-                .padding(.leading, 42)
+                .padding(.leading, 52)
             }
 
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .top, spacing: 12) {
                 if compact {
-                    Spacer().frame(width: 38)
+                    Spacer().frame(width: 40)
                 } else {
                     Button {
                         store.activeProfileRequest = .init(userId: message.author.id, guildId: message.guildId)
                     } label: {
-                        AvatarView(user: message.author, size: 38)
+                        AvatarView(user: message.author, size: 40)
                     }
                     .buttonStyle(.plain)
                 }
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
                     if !compact {
                         HStack(spacing: 6) {
                             Button {
@@ -212,7 +212,7 @@ struct MessageRowView: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, compact ? 2 : 5)
+        .padding(.vertical, compact ? 0 : 7)
         .contentShape(Rectangle())
         .contextMenu {
             Button { onReply() } label: {

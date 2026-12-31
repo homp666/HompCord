@@ -19,7 +19,11 @@
 	<key>CFBundleShortVersionString</key>
 	<string>0.7.0</string>
 	<key>CFBundleVersion</key>
-	<string>7</string>
+	<string>10</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>lucide-hompcord.ttf</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
