@@ -147,6 +147,7 @@ bool homp_should_reply_mention(const char *channel_id, const char *author_id);
 /**
  * Fetch a user profile (guild_id optional).
  */
+char *homp_account_page(uint32_t page);
 char *homp_fetch_user_profile(const char *user_id, const char *guild_id);
 
 /**

@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct MessageRowView: View {
+    @AppStorage("chat.tags") private var showTags = true
+    @AppStorage("chat.timestamps") private var showTime = true
     let message: DiscordMessage
     let compact: Bool
     let userNames: [String: String]
@@ -59,7 +61,7 @@ struct MessageRowView: View {
                             }
                             .buttonStyle(.plain)
 
-                            if let tag = message.author.serverTag {
+                            if showTags, let tag = message.author.serverTag {
                                 Text(tag).font(.system(size: 10, weight: .medium)).lineLimit(1)
                                     .foregroundStyle(palette.textNormal)
                                     .padding(.horizontal, 4).padding(.vertical, 2)
@@ -78,9 +80,11 @@ struct MessageRowView: View {
                                     .font(.caption2)
                                     .foregroundStyle(palette.textMuted)
                             }
-                            Text(MarkdownRenderer.formatTimestamp(message.timestamp))
-                                .font(.caption2)
-                                .foregroundStyle(palette.textMuted)
+                            if showTime {
+                                Text(MarkdownRenderer.formatTimestamp(message.timestamp))
+                                    .font(.caption2)
+                                    .foregroundStyle(palette.textMuted)
+                            }
                         }
                     }
 

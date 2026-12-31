@@ -4212,25 +4212,7 @@ fn long_date(iso: &str) -> String {
     chrono::DateTime::parse_from_rfc3339(iso).map(|d| crate::dates::format(&d.with_timezone(&chrono::Local), crate::dates::Format::LongDate)).unwrap_or_default()
 }
 
-/// An amount in a currency's smallest unit, as Discord's receipts show it.
-pub(super) fn money(minor: i64, currency: &str) -> String {
-    let code = currency.to_ascii_uppercase();
-    // (Discord's own currency: whole Orbs.)
-    if code == "DISCORD_ORB" {
-        return format!("{minor} Orbs");
-    }
-    // (Currencies without cents.)
-    if matches!(code.as_str(), "JPY" | "KRW" | "VND" | "CLP" | "HUF") {
-        return format!("{minor} {code}");
-    }
-    let value = format!("{}.{:02}", minor / 100, (minor % 100).abs());
-    match code.as_str() {
-        "USD" => format!("${value}"),
-        "EUR" => format!("€{value}"),
-        "GBP" => format!("£{value}"),
-        _ => format!("{value} {code}"),
-    }
-}
+pub(super) use discord::commerce::money;
 
 /// Discord's subscription plans by id (its own, long-lived ids).
 fn plan_name(plan: &str) -> &'static str {

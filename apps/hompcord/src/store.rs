@@ -1603,30 +1603,7 @@ impl Store {
             Some(parent) => parent,
             None => ch,
         };
-        let mut perms = base;
-
-        let ows = &ch.permission_overwrites;
-        if ows.is_empty() {
-            return Some(perms);
-        }
-        if let Some(o) = ows.iter().find(|o| o.id == gid && !o.is_member()) {
-            perms &= !o.deny_bits();
-            perms |= o.allow_bits();
-        }
-        let (mut allow, mut deny) = (0u64, 0u64);
-        for o in ows.iter().filter(|o| !o.is_member() && o.id != gid && my_roles.contains(&o.id)) {
-            allow |= o.allow_bits();
-            deny |= o.deny_bits();
-        }
-        perms &= !deny;
-        perms |= allow;
-        // (A previewed role isn't you: your own overwrite doesn't count.)
-        let own = self.viewed_role(gid).is_none();
-        if let Some(o) = ows.iter().find(|o| own && o.is_member() && o.id == me) {
-            perms &= !o.deny_bits();
-            perms |= o.allow_bits();
-        }
-        Some(perms)
+        Some(discord::model::channel_permissions(base, gid, me, my_roles, &ch.permission_overwrites, self.viewed_role(gid).is_none()))
     }
 
     // ---- lookups ----------------------------------------------------------

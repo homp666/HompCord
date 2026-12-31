@@ -351,3 +351,43 @@ final class HompCoreBridge: @unchecked Sendable {
         _ = try decodeResult(homp_theme_delete_local(filename))
     }
 }
+
+struct CommerceSummary: Decodable {
+    struct Plan: Decodable {
+        let status: Int?
+        let end: String?
+        var label: String {
+            switch status {
+            case 1: return "Активна"
+            case 2: return "Прострочена"
+            case 3: return "Скасована"
+            case 4: return "Завершена"
+            case 5: return "Неактивна"
+            case 6: return "Призупинена"
+            default: return "Перевір у Discord"
+            }
+        }
+    }
+    struct Product: Decodable, Identifiable {
+        var id: String
+        var name: String
+        var picture: URL?
+        var regular: String?
+        var nitro: String?
+    }
+    var products: [Product]?
+    var monthly: String?
+    var plans: [Plan]?
+    var count: Int?
+    var used: Int?
+}
+
+extension HompCoreBridge {
+    enum AccountPage: UInt32 { case basic, nitro, subscriptions, boosts, gifts, shop }
+    func summary(_ page: AccountPage) async throws -> CommerceSummary {
+        try await Task.detached(priority: .userInitiated) {
+            let response = try self.decodeResult(homp_account_page(page.rawValue))
+            return try self.decode(CommerceSummary.self, from: response["summary"])
+        }.value
+    }
+}

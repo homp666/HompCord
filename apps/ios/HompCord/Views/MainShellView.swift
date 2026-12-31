@@ -12,7 +12,7 @@ struct MainShellView: View {
         if args.contains("--demo") {
             if args.contains("--friends") { _selectedTab = State(initialValue: 1) }
             if args.contains("--plugins") { _selectedTab = State(initialValue: 2) }
-            if args.contains("--studio") || args.contains("--settings") { _selectedTab = State(initialValue: 3) }
+            if ["--studio", "--settings", "--nitro", "--connection"].contains(where: { args.contains($0) }) { _selectedTab = State(initialValue: 3) }
         }
         #endif
     }
@@ -64,10 +64,12 @@ struct MainShellView: View {
                 .tag(3)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            if store.mode == .live && store.connection != .connected {
+            if store.mode == .live && (store.connection != .connected || !store.receivedReady) {
                 HStack(spacing: 10) {
-                    ProgressView().controlSize(.small)
-                    Text(store.connection == .connecting ? "Підключення до Discord…" : "Зв’язок із Discord втрачено")
+                    if store.connection == .connecting || store.connection == .connected {
+                        ProgressView().controlSize(.small)
+                    }
+                    Text(store.connectionLabel)
                         .font(.subheadline.weight(.medium))
                     Spacer()
                 }.padding(12).background(colors.bgFloating)

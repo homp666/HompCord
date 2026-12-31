@@ -41,39 +41,12 @@ const NITRO_PINK: Color32 = Color32::from_rgb(184, 69, 193);
 /// Discord's status-warning colour (the subscriber line's icon).
 const WARNING: Color32 = Color32::from_rgb(0xf0, 0xb2, 0x32);
 
-/// The hero's background (Discord's `linear-gradient(192.85deg, …)`).
-const HERO: [(f32, Color32); 5] = [
-    (0.4231, Color32::from_rgb(55, 54, 187)),
-    (0.7274, Color32::from_rgb(70, 112, 232)),
-    (0.8645, Color32::from_rgb(131, 119, 235)),
-    (0.9878, Color32::from_rgb(231, 130, 241)),
-    (1.2301, Color32::from_rgb(223, 144, 175)),
-];
 const PILL: [(f32, Color32); 3] = [(0.0, Color32::from_rgb(133, 71, 198)), (0.4996, NITRO_PINK), (0.9593, Color32::from_rgb(171, 93, 138))];
 /// Under Nitro's column in What You've Got: rgba(180, 115, 245, .1) to
 /// rgba(226, 146, 170, .1), left to right (premultiplied as a browser does).
 const COLUMN_TINT: [(f32, Color32); 2] = [(0.0, Color32::from_rgba_premultiplied(18, 12, 25, 26)), (1.0, Color32::from_rgba_premultiplied(23, 15, 17, 26))];
 
-/// The two plans on sale.
-#[derive(Clone, Copy, PartialEq)]
-enum Tier {
-    Basic,
-    Nitro,
-}
-
-const TIERS: [Tier; 2] = [Tier::Basic, Tier::Nitro];
-
-/// A plan's card: its gradient (left, right), Wumpus picture, wordmark and
-/// its size, where the price sits, and what it lists (icon, text).
-struct Card {
-    from: Color32,
-    to: Color32,
-    art: &'static str,
-    logo: &'static str,
-    logo_size: egui::Vec2,
-    price_top: f32,
-    perks: &'static [(&'static str, &'static str)],
-}
+include!("nitro_catalog.rs");
 
 impl Tier {
     fn sku(self) -> Sku {
@@ -82,52 +55,8 @@ impl Tier {
             Tier::Nitro => Sku::Nitro,
         }
     }
-
-    /// Discord web's checkout for it.
-    fn checkout(self) -> &'static str {
-        match self {
-            Tier::Basic => "https://discord.com/store?checkout=nitro_basic",
-            Tier::Nitro => "https://discord.com/store?checkout=nitro",
-        }
-    }
-
-    fn card(self) -> Card {
-        match self {
-            Tier::Basic => Card {
-                from: Color32::from_rgb(88, 101, 242),
-                to: Color32::from_rgb(0, 124, 194),
-                art: "https://discord.com/assets/dc589b1488adf4e7.svg",
-                logo: LOGO_BASIC,
-                logo_size: vec2(106.0, 40.0),
-                price_top: 75.0,
-                perks: &[("upload", "50MB uploads"), ("emoji", "Custom emoji anywhere"), ("super-reaction", "Unlimited Super Reactions"), ("nitro", "Special Nitro badge on your profile")],
-            },
-            Tier::Nitro => Card {
-                from: Color32::from_rgb(133, 71, 198),
-                to: Color32::from_rgb(171, 93, 138),
-                art: "https://discord.com/assets/e958f5c07cd6f090.svg",
-                logo: LOGO_NITRO,
-                logo_size: vec2(98.0, 24.0),
-                price_top: 56.0,
-                perks: &[
-                    ("upload", "1GB uploads"),
-                    ("emoji", "Custom emoji anywhere"),
-                    ("super-reaction", "Unlimited Super Reactions"),
-                    ("screen", "HD video streaming"),
-                    ("boost", "2 Server Boosts"),
-                    ("profile", "Custom profiles and more!"),
-                ],
-            },
-        }
-    }
 }
 
-/// Gift Nitro: Discord web's Nitro page, where its gift flow starts.
-const GIFT_URL: &str = "https://discord.com/store";
-
-/// The plans' white wordmarks (drawn at half their size).
-const LOGO_BASIC: &str = "https://discord.com/assets/8b472f9ec50bc47c.png";
-const LOGO_NITRO: &str = "https://discord.com/assets/3638711ae67443ff.png";
 /// The picture at the very bottom.
 const FOOTER: &str = "https://discord.com/assets/cd2be35d285d4675.svg";
 /// The subscriber page's Wumpus on the Nitro card, and the Gift Nitro card's present.

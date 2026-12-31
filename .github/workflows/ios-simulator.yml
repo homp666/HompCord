@@ -2,7 +2,7 @@ name: iPhone simulator
 on:
   push:
     branches: [apple/ios-rust]
-    paths: ['.github/workflows/ios-simulator.yml', 'apps/ios/**', 'apps/hompcord/src/gradient_presets.rs', 'crates/discord/src/model.rs', 'scripts/build-ios.sh', 'crates/homp_ffi/**']
+    paths: ['.github/workflows/ios-simulator.yml', 'apps/ios/**', 'apps/hompcord/src/gradient_presets.rs', 'apps/hompcord/src/ui/nitro_catalog.rs', 'crates/discord/src/commerce.rs', 'crates/discord/src/model.rs', 'scripts/build-ios.sh', 'crates/homp_ffi/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -42,7 +42,7 @@ jobs:
           }
           launch start
           launch demo --demo
-          for screen in channels friends plugins settings studio; do
+          for screen in channels friends plugins settings studio nitro connection; do
             launch "$screen" --demo "--$screen"
           done
           # WebKit and Discord assets can take longer than the cold-start snapshot.

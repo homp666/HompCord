@@ -3,6 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ChatView: View {
+    @AppStorage("chat.group") private var grouping = true
     let channel: DiscordChannel
     var revealChannels: (() -> Void)? = nil
     var split = false
@@ -78,7 +79,7 @@ struct ChatView: View {
 
                         ForEach(Array(messages.enumerated()), id: \.element.id) { idx, msg in
                             let prev = idx > 0 ? messages[idx - 1] : nil
-                            let compact = prev.map { msg.groups(after: $0) } ?? false
+                            let compact = grouping && (prev.map { msg.groups(after: $0) } ?? false)
                             if let date = msg.day, prev?.day != date {
                                 HStack(spacing: 10) {
                                     Rectangle().frame(height: 1).opacity(0.22)

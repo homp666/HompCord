@@ -50,6 +50,7 @@ struct StudioBackground: View {
 }
 
 struct ThemeStudio: View {
+    var embedded = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.hompPalette) private var palette
     @AppStorage("studio.saved") private var saved = Data()
@@ -161,12 +162,14 @@ struct ThemeStudio: View {
         }
         .background(palette.bgPrimary.ignoresSafeArea())
         .safeAreaInset(edge: .top, spacing: 0) {
-            HStack {
-                Button { dismiss() } label: { DesktopIcon("\u{E72B}", "Назад") }
-                Text("Оформлення").font(.headline)
-                Spacer()
+            if !embedded {
+                HStack {
+                    Button { dismiss() } label: { DesktopIcon("\u{E72B}", "Назад") }
+                    Text("Оформлення").font(.headline)
+                    Spacer()
+                }
+                .foregroundStyle(palette.textNormal).frame(height: 52).background(palette.bgSecondary)
             }
-            .foregroundStyle(palette.textNormal).frame(height: 52).background(palette.bgSecondary)
         }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear { if let applied { draft = applied } }

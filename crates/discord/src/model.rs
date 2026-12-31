@@ -1002,6 +1002,32 @@ impl PermissionOverwrite {
     }
 }
 
+/// Apply the channel overrides to a non-administrator's guild permissions.
+/// When previewing a role, ignore the signed-in member's personal overwrite.
+pub fn channel_permissions(base: u64, gid: Id, me: Id, my_roles: &[Id], ows: &[PermissionOverwrite], own: bool) -> u64 {
+    let mut perms = base;
+    if ows.is_empty() {
+        return perms;
+    }
+    if let Some(o) = ows.iter().find(|o| o.id == gid && !o.is_member()) {
+        perms &= !o.deny_bits();
+        perms |= o.allow_bits();
+    }
+    let (mut allow, mut deny) = (0u64, 0u64);
+    for o in ows.iter().filter(|o| !o.is_member() && o.id != gid && my_roles.contains(&o.id)) {
+        allow |= o.allow_bits();
+        deny |= o.deny_bits();
+    }
+    perms &= !deny;
+    perms |= allow;
+    // (A previewed role isn't you: your own overwrite doesn't count.)
+    if let Some(o) = ows.iter().find(|o| own && o.is_member() && o.id == me) {
+        perms &= !o.deny_bits();
+        perms |= o.allow_bits();
+    }
+    perms
+}
+
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(default)]
 pub struct Guild {

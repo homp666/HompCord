@@ -10,6 +10,8 @@ struct DiscordUser: Codable, Identifiable, Equatable, Hashable {
     var discriminator: String?
     var bot: Bool?
     var system: Bool?
+    var premiumType: Int?
+    var banner: String?
     var publicFlags: UInt64?
     var primaryGuild: ServerTag?
     var clan: ServerTag?
@@ -31,6 +33,8 @@ struct DiscordUser: Codable, Identifiable, Equatable, Hashable {
     enum CodingKeys: String, CodingKey {
         case id, username, avatar, discriminator, bot, system
         case globalName = "global_name"
+        case premiumType = "premium_type"
+        case banner
         case publicFlags = "public_flags"
         case primaryGuild = "primary_guild"
         case clan
@@ -97,6 +101,7 @@ struct DiscordChannel: Codable, Identifiable, Equatable {
     var parentId: String?
     var recipients: [DiscordUser]?
     var lastMessageId: String?
+    var visible: Bool?
     var permissionOverwrites: [PermissionOverwrite]?
 
     enum CodingKeys: String, CodingKey {
@@ -104,6 +109,7 @@ struct DiscordChannel: Codable, Identifiable, Equatable {
         case guildId = "guild_id"
         case parentId = "parent_id"
         case lastMessageId = "last_message_id"
+        case visible = "homp_visible"
         case permissionOverwrites = "permission_overwrites"
     }
 
@@ -146,6 +152,8 @@ struct DiscordGuild: Codable, Identifiable, Equatable {
     var name: String
     var icon: String?
     var ownerId: String?
+    var boostLevel: Int?
+    var boosts: Int?
     var memberCount: Int?
     var roles: [DiscordRole]?
     var channels: [DiscordChannel]?
@@ -154,6 +162,8 @@ struct DiscordGuild: Codable, Identifiable, Equatable {
     enum CodingKeys: String, CodingKey {
         case id, name, icon, roles, channels, members
         case ownerId = "owner_id"
+        case boostLevel = "premium_tier"
+        case boosts = "premium_subscription_count"
         case memberCount = "member_count"
     }
 
@@ -398,10 +408,11 @@ struct PresenceLite: Codable, Equatable {
 struct ProfileMetaData: Codable, Equatable {
     var bio: String?
     var pronouns: String?
+    var banner: String?
     var accentColor: UInt32?
 
     enum CodingKeys: String, CodingKey {
-        case bio, pronouns
+        case bio, pronouns, banner
         case accentColor = "accent_color"
     }
 }
@@ -411,7 +422,15 @@ struct MutualGuildLite: Codable, Identifiable, Equatable {
     var nick: String?
 }
 
+struct ProfileBadge: Codable, Equatable {
+    var description: String
+    var icon: String
+}
+
 struct UserProfileData: Codable, Equatable {
+    var badges: [ProfileBadge]?
+    var guildBadges: [ProfileBadge]?
+    var guildProfile: ProfileMetaData?
     var user: DiscordUser
     var userProfile: ProfileMetaData?
     var guildMember: MessageMemberLite?
@@ -419,6 +438,9 @@ struct UserProfileData: Codable, Equatable {
 
     enum CodingKeys: String, CodingKey {
         case user
+        case badges
+        case guildBadges = "guild_badges"
+        case guildProfile = "guild_member_profile"
         case userProfile = "user_profile"
         case guildMember = "guild_member"
         case mutualGuilds = "mutual_guilds"

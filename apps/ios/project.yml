@@ -15,7 +15,7 @@ settings:
     CODE_SIGNING_ALLOWED: "NO"
     CODE_SIGNING_REQUIRED: "NO"
     MARKETING_VERSION: "0.7.0"
-    CURRENT_PROJECT_VERSION: "11"
+    CURRENT_PROJECT_VERSION: "12"
 
 targets:
   HompCord:
@@ -37,7 +37,7 @@ targets:
         CFBundleDevelopmentRegion: uk
         CFBundleDisplayName: HompCord
         CFBundleShortVersionString: "0.7.0"
-        CFBundleVersion: "11"
+        CFBundleVersion: "12"
         UIAppFonts: [lucide-hompcord.ttf]
         LSRequiresIPhoneOS: true
         UIRequiresFullScreen: true

@@ -27,3 +27,31 @@ final class NavigationTests: XCTestCase {
         XCTAssertFalse(send.isEnabled)
     }
 }
+
+extension NavigationTests {
+    @MainActor
+    func testSettingsNitroAndOfflineStatus() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--settings"]
+        app.launch()
+        let nitro = app.buttons["preferences.nitro"]
+        XCTAssertTrue(nitro.waitForExistence(timeout: 30))
+        if !nitro.isHittable { app.swipeUp() }
+        nitro.tap()
+        let gift = app.buttons["nitro.gift"]
+        XCTAssertTrue(gift.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["nitro.subscribe"].exists)
+        gift.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        XCTAssertTrue(alert.buttons["Відкрити Discord"].exists)
+        alert.buttons["Скасувати"].tap()
+        app.buttons["preferences.back"].tap()
+        let status = app.buttons["preferences.connection"]
+        XCTAssertTrue(status.waitForExistence(timeout: 15))
+        status.tap()
+        XCTAssertTrue(app.staticTexts["Демо без підключення"].waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["Підключено до Discord"].exists)
+    }
+}

@@ -350,6 +350,26 @@ impl ShopItem {
     }
 }
 
+/// An amount in a currency's smallest unit, as Discord's receipts show it.
+pub fn money(minor: i64, currency: &str) -> String {
+    let code = currency.to_ascii_uppercase();
+    // (Discord's own currency: whole Orbs.)
+    if code == "DISCORD_ORB" {
+        return format!("{minor} Orbs");
+    }
+    // (Currencies without cents.)
+    if matches!(code.as_str(), "JPY" | "KRW" | "VND" | "CLP" | "HUF") {
+        return format!("{minor} {code}");
+    }
+    let value = format!("{}.{:02}", minor / 100, (minor % 100).abs());
+    match code.as_str() {
+        "USD" => format!("${value}"),
+        "EUR" => format!("€{value}"),
+        "GBP" => format!("£{value}"),
+        _ => format!("{value} {code}"),
+    }
+}
+
 // ---- Nitro --------------------------------------------------------------------
 
 #[derive(Clone, Debug, Default, Deserialize)]

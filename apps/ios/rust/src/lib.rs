@@ -4,6 +4,8 @@ use egui::{
     RichText, Sense,
 };
 mod welcome;
+mod nitro;
+pub use nitro::hc_nitro_catalog;
 mod desktop {
     include!("../../../hompcord/src/gradient_presets.rs");
 }

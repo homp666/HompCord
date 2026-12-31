@@ -20,6 +20,15 @@ struct UserProfileSheet: View {
                             Rectangle()
                                 .fill(p.userProfile?.accentColor.map { Color(hexRGB: $0) } ?? palette.accent)
                                 .frame(height: 92)
+                            if let hash = p.guildProfile?.banner ?? p.userProfile?.banner ?? p.user.banner,
+                               !hash.isEmpty, store.mode == .live {
+                                let guild = (p.guildProfile?.banner != nil ? guildId : nil).map { "guilds/\($0)/users/" } ?? ""
+                                let path = guild.isEmpty ? "banners/\(p.user.id)" : "\(guild)\(p.user.id)/banners"
+                                AsyncImage(url: URL(string: "https://cdn.discordapp.com/\(path)/\(hash).png?size=600")) { image in
+                                    image.resizable().scaledToFill()
+                                } placeholder: { Color.clear }
+                                .frame(maxWidth: .infinity).frame(height: 92).clipped()
+                            }
                             AvatarView(user: p.user, size: 78)
                                 .overlay(Circle().stroke(palette.bgPrimary, lineWidth: 5))
                                 .padding(.leading, 16)
@@ -44,7 +53,8 @@ struct UserProfileSheet: View {
                             Text("@\(p.user.username)")
                                 .font(.subheadline)
                                 .foregroundStyle(palette.textMuted)
-                            if let pronouns = p.userProfile?.pronouns, !pronouns.isEmpty {
+                            ProfileBadges(badges: (p.badges ?? []) + (p.guildBadges ?? []))
+                            if let pronouns = p.guildProfile?.pronouns ?? p.userProfile?.pronouns, !pronouns.isEmpty {
                                 Text(pronouns)
                                     .font(.caption)
                                     .foregroundStyle(palette.textMuted)
@@ -70,7 +80,7 @@ struct UserProfileSheet: View {
                             .padding(.horizontal, 16)
                         }
 
-                        if let bio = p.userProfile?.bio, !bio.isEmpty {
+                        if let bio = p.guildProfile?.bio ?? p.userProfile?.bio, !bio.isEmpty {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text("ПРО МЕНЕ")
                                     .font(.caption2.bold())
@@ -132,6 +142,29 @@ struct UserProfileSheet: View {
                     self.error = error.localizedDescription
                 }
             }
+        }
+    }
+}
+
+private struct ProfileBadges: View {
+    let badges: [ProfileBadge]
+    @State private var selected: String?
+    var body: some View {
+        if !badges.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    ForEach(badges.indices, id: \.self) { i in
+                        let badge = badges[i]
+                        Button { selected = badge.description } label: {
+                            AsyncImage(url: URL(string: "https://cdn.discordapp.com/badge-icons/\(badge.icon).png")) { image in
+                                image.resizable().scaledToFit()
+                            } placeholder: { Image(systemName: "seal.fill") }
+                            .frame(width: 26, height: 26).frame(width: 44, height: 44)
+                        }.accessibilityLabel(badge.description)
+                    }
+                }
+            }
+            if let selected { Text(selected).font(.caption) }
         }
     }
 }

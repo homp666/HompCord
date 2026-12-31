@@ -1,9 +1,11 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct SettingsView: View {
-    @Binding var selectedTab: Int
-    @State private var showStudio = false
+struct SettingsDetail: View {
+    let page: SettingsPage
+    @AppStorage("chat.group") private var group = true
+    @AppStorage("chat.tags") private var tags = true
+    @AppStorage("chat.timestamps") private var timestamps = true
     @EnvironmentObject private var store: HompStore
     @Environment(\.hompPalette) private var palette
 
@@ -15,9 +17,9 @@ struct SettingsView: View {
     @State private var confirmSignOut = false
 
     var body: some View {
-        NavigationStack {
-            List {
-                // Account section
+        List {
+            switch page {
+            case .account:
                 Section {
                     HStack(spacing: 12) {
                         AvatarView(user: store.currentUser, size: 46)
@@ -32,29 +34,6 @@ struct SettingsView: View {
                     }
                     .listRowBackground(palette.bgCard)
 
-                }
-                Section {
-                    Button { selectedTab = 2 } label: {
-                        HStack(spacing: 0) {
-                            DesktopIcon("\u{EA86}", "Плагіни")
-                            Text("Плагіни HompCord")
-                            Spacer()
-                            DesktopIcon("\u{E76C}", "Відкрити")
-                        }.foregroundStyle(palette.textNormal)
-                    }
-                    .listRowBackground(palette.bgSecondary)
-                    Button { showStudio = true } label: {
-                        HStack(spacing: 0) {
-                            Image(systemName: "paintpalette.fill").frame(width: 44, height: 44)
-                            Text("Оформлення")
-                            Spacer()
-                            Text("Theme Studio").font(.caption).foregroundStyle(palette.textMuted)
-                            DesktopIcon("\u{E76C}", "Відкрити")
-                        }.foregroundStyle(palette.textNormal)
-                    }
-                    .listRowBackground(palette.bgSecondary)
-                } header: {
-                    Text("HOMPCORD").font(.caption.bold()).foregroundStyle(Color(hexRGB: 0xff5939))
                 }
                 Section("Акаунт") {
                     Picker("Статус", selection: Binding(
@@ -85,7 +64,7 @@ struct SettingsView: View {
                     .listRowBackground(palette.bgCard)
                 }
 
-                // Themes section
+            case .css:
                 Section("Зовнішній вигляд і теми") {
                     Picker("Базова тема", selection: Binding(
                         get: { store.themeConfig.base },
@@ -204,7 +183,7 @@ struct SettingsView: View {
                     }
                 }
 
-                // Security section
+            case .privacy:
                 Section("Безпека") {
                     Toggle(isOn: Binding(
                         get: { store.appLockEnabled },
@@ -226,55 +205,62 @@ struct SettingsView: View {
                     .listRowBackground(palette.bgCard)
                 }
 
-                // About section
+            case .chat:
+                Section("Повідомлення") {
+                    Toggle("Групувати повідомлення", isOn: $group)
+                    Toggle("Показувати теги серверів", isOn: $tags)
+                    Toggle("Показувати час", isOn: $timestamps)
+                }.listRowBackground(palette.bgCard)
+            case .notifications:
+                Section("Повідомлення й дозволи iOS") {
+                    Link("Параметри HompCord", destination: URL(string: UIApplication.openSettingsURLString)!)
+                    Text("Налаштування сповіщень серверів доступні в Discord. Фонові push-сповіщення для цього IPA не підтримуються.").font(.footnote)
+                    Link("Сповіщення на discord.com", destination: URL(string: "https://discord.com/settings/notifications")!)
+                }.listRowBackground(palette.bgCard)
+            case .about:
                 Section("Про HompCord") {
-                    LabeledContent("Версія", value: "0.7.0 (11)")
+                    LabeledContent("Версія", value: "0.7.0 (12)")
                         .listRowBackground(palette.bgCard)
                     LabeledContent("Ядро", value: "Rust discord + homp_plugins")
                         .listRowBackground(palette.bgCard)
                     LabeledContent("Ліцензія", value: "PolyForm Noncommercial 1.0.0")
                         .listRowBackground(palette.bgCard)
-                    Text("Неофіційний клієнт Discord. Голосові дзвінки, Go Live та офлайн-перекладач заплановані на етап 2.")
+                    Text("Неофіційний клієнт Discord. Голосові дзвінки, Go Live та офлайн-перекладач поки недоступні.")
                         .font(.caption2)
                         .foregroundStyle(palette.textMuted)
                         .listRowBackground(palette.bgCard)
                 }
+            default: EmptyView()
             }
-            .scrollContentBackground(.hidden)
-            .background(palette.bgPrimary)
-            .listStyle(.plain)
-            .safeAreaInset(edge: .top, spacing: 0) { DesktopHeader(title: "Налаштування", glyph: "\u{E713}") }
-            .toolbar(.hidden, for: .navigationBar)
-            .navigationDestination(isPresented: $showStudio) { ThemeStudio() }
-            .onAppear {
-                customStatusDraft = store.myCustomText
-                #if targetEnvironment(simulator)
-                if store.mode == .demo && ProcessInfo.processInfo.arguments.contains("--studio") { showStudio = true }
-                #endif
-                quickCSS = store.themeConfig.quickCss
-                if let src = store.themeConfig.source, src.hasPrefix("https://") {
-                    themeURL = src
+        }
+        .scrollContentBackground(.hidden)
+        .background(palette.bgPrimary)
+        .listStyle(.plain)
+        .onAppear {
+            customStatusDraft = store.myCustomText
+            quickCSS = store.themeConfig.quickCss
+            if let src = store.themeConfig.source, src.hasPrefix("https://") {
+                themeURL = src
+            }
+        }
+        .fileImporter(isPresented: $showCSSPicker, allowedContentTypes: [UTType(filenameExtension: "css") ?? .plainText]) { result in
+            if case .success(let url) = result {
+                guard url.startAccessingSecurityScopedResource() else { return }
+                defer { url.stopAccessingSecurityScopedResource() }
+                if let css = try? String(contentsOf: url, encoding: .utf8) {
+                    Task { await store.importLocalTheme(filename: url.lastPathComponent, css: css) }
                 }
             }
-            .fileImporter(isPresented: $showCSSPicker, allowedContentTypes: [UTType(filenameExtension: "css") ?? .plainText]) { result in
-                if case .success(let url) = result {
-                    guard url.startAccessingSecurityScopedResource() else { return }
-                    defer { url.stopAccessingSecurityScopedResource() }
-                    if let css = try? String(contentsOf: url, encoding: .utf8) {
-                        Task { await store.importLocalTheme(filename: url.lastPathComponent, css: css) }
-                    }
-                }
+        }
+        .confirmationDialog(
+            store.mode == .demo ? "Вийти з демо-режиму?" : "Вийти з акаунта Discord?",
+            isPresented: $confirmSignOut,
+            titleVisibility: .visible
+        ) {
+            Button("Вийти", role: .destructive) {
+                Task { await store.signOut() }
             }
-            .confirmationDialog(
-                store.mode == .demo ? "Вийти з демо-режиму?" : "Вийти з акаунта Discord?",
-                isPresented: $confirmSignOut,
-                titleVisibility: .visible
-            ) {
-                Button("Вийти", role: .destructive) {
-                    Task { await store.signOut() }
-                }
-                Button("Скасувати", role: .cancel) {}
-            }
+            Button("Скасувати", role: .cancel) {}
         }
     }
 }

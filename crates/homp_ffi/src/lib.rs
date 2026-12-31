@@ -3,8 +3,10 @@
 //! All functions catch panics across the FFI boundary and return heap-allocated
 //! UTF-8 JSON strings that callers must release with `homp_string_free`.
 
-pub use homp_mobile::{hc_gradient_presets, hc_ui_free, hc_ui_input, hc_ui_new, hc_ui_render};
+pub use homp_mobile::{hc_gradient_presets, hc_nitro_catalog, hc_ui_free, hc_ui_input, hc_ui_new, hc_ui_render};
 mod demo;
+mod account;
+mod mobile_ready;
 mod plugins;
 mod theme;
 
@@ -156,9 +158,10 @@ impl CoreState {
         self.events.clear();
     }
 
-    fn process_incoming_dispatch(&self, name: &str, data: Value) {
+    fn process_incoming_dispatch(&self, name: &str, mut data: Value) {
         match name {
             "READY" => {
+                mobile_ready::expand(&mut data);
                 if let Some(me) = data["user"]["id"].as_str().and_then(|s| s.parse::<u64>().ok()).map(Id) {
                     if let Ok(mut m) = self.me_id.lock() {
                         *m = Some(me);
@@ -230,6 +233,11 @@ impl CoreState {
                 self.events.push(json!({ "type": "dispatch", "name": name, "data": data }));
             }
             _ => {
+                if name == "GUILD_CREATE" {
+                    if let Some(me) = self.me_id.lock().ok().and_then(|guard| *guard) {
+                        mobile_ready::mark_visibility(&mut data, me);
+                    }
+                }
                 self.events.push(json!({ "type": "dispatch", "name": name, "data": data }));
             }
         }

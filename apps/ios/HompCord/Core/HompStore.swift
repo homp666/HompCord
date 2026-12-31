@@ -52,6 +52,7 @@ final class HompStore: ObservableObject {
     @Published var appLockEnabled: Bool = false
     @Published var isAppLocked: Bool = false
 
+    @Published private(set) var receivedReady = false
     private var sessionGeneration = 0
     private var drafts: [String: ChatDraft] = [:]
 
@@ -177,6 +178,7 @@ final class HompStore: ObservableObject {
 
     private func resetSessionData() {
         sessionGeneration &+= 1
+        receivedReady = false
         drafts.removeAll()
         currentUser = nil
         guilds = []
@@ -244,7 +246,9 @@ final class HompStore: ObservableObject {
                 currentUser = user
                 usersById[user.id] = user
             }
-            if let users = decodeJSON([DiscordUser].self, from: dict["users"]) {
+            receivedReady = currentUser != nil
+            if let raw = dict["users"] as? [[String: Any]] {
+                let users = decodeJSON([DiscordUser].self, from: raw) ?? raw.compactMap { decodeJSON(DiscordUser.self, from: $0) }
                 for u in users { usersById[u.id] = u }
             }
             if let rels = decodeJSON([RelationshipLite].self, from: dict["relationships"]) {
@@ -264,7 +268,8 @@ final class HompStore: ObservableObject {
                     myCustomText = state
                 }
             }
-            if let dms = decodeJSON([DiscordChannel].self, from: dict["private_channels"]) {
+            if let raw = dict["private_channels"] as? [[String: Any]] {
+                let dms = decodeJSON([DiscordChannel].self, from: raw) ?? raw.compactMap { decodeJSON(DiscordChannel.self, from: $0) }
                 privateChannels = dms
                 for dm in dms {
                     for u in dm.recipients ?? [] { usersById[u.id] = u }
@@ -272,7 +277,7 @@ final class HompStore: ObservableObject {
             }
             if let rawGuilds = dict["guilds"] as? [[String: Any]] {
                 guilds = rawGuilds.compactMap(parseGuild)
-                if selectedGuildId == nil, let first = guilds.first {
+                if !guilds.contains(where: { $0.id == selectedGuildId }), let first = guilds.first {
                     selectedGuildId = first.id
                 }
             }
@@ -395,6 +400,12 @@ final class HompStore: ObservableObject {
                let rawData = text.data(using: .utf8),
                let parsed = try? JSONSerialization.jsonObject(with: rawData) {
                 mutable[key] = parsed
+            }
+        }
+        if let list = mutable["channels"] as? [[String: Any]] {
+            // A single unexpected channel should not discard the whole server.
+            if decodeJSON([DiscordChannel].self, from: list) == nil {
+                mutable["channels"] = list.filter { decodeJSON(DiscordChannel.self, from: $0) != nil }
             }
         }
         if let props = mutable["properties"] as? [String: Any] {

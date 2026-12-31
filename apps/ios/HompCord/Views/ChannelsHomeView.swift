@@ -17,7 +17,7 @@ struct ChannelsHomeView: View {
     private var channels: [DiscordChannel] {
         guard let id = store.selectedGuildId else { return store.privateChannels }
         return (guild?.channels ?? [])
-            .filter { ($0.isTextLike || $0.isVoice || $0.isCategory) && !$0.isHiddenForEveryone(guildId: id) }
+            .filter { ($0.isTextLike || $0.isVoice || $0.isCategory) && ($0.visible ?? !$0.isHiddenForEveryone(guildId: id)) }
             .sorted { ($0.position ?? 0) < ($1.position ?? 0) }
     }
 
@@ -182,6 +182,10 @@ struct ChannelsHomeView: View {
 
     private func open(_ id: String) {
         guard var channel = channels.first(where: { $0.id == id && !$0.isCategory }) else { return }
+        if channel.isVoice {
+            store.toastInfo = "Голосові канали поки доступні в застосунку Discord."
+            return
+        }
         channel.guildId = store.selectedGuildId
         active = channel
         showingMenu = false
