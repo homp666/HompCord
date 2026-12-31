@@ -23,6 +23,8 @@ jobs:
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
       - name: Prepare test resources
         run: |
           cargo fetch --locked --target aarch64-apple-darwin
@@ -36,6 +38,7 @@ jobs:
           sh packaging/macos/package.sh
           sh packaging/macos/smoke-test.sh
       - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('dist/*.dmg') != ''
         with:
           name: HompCord-macOS-test-only
           path: |

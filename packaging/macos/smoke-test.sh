@@ -30,7 +30,7 @@ ditto "$mount/HompCord.app" "$app"
 hdiutil detach "$mount" >/dev/null
 attached=0
 codesign --verify --strict --verbose=1 "$app"
-lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/hompcord"
+lipo "$app/Contents/MacOS/hompcord" -verify_arch arm64 x86_64
 echo "architectures: $(lipo -archs "$app/Contents/MacOS/hompcord")"
 
 system_profiler SPDisplaysDataType | grep -E "Chipset Model|Metal|Resolution" || true
