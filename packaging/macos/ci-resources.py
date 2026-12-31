@@ -1,29 +1,26 @@
-"""Prepare a clean, disposable CI checkout for smoke tests only.
-
-The release artwork and icon typeface are intentionally not tracked.
-Never overwrite local files or pass this build off as a release.
-"""
-import os
+"""Install the open asset set in a clean macOS build checkout."""
 from pathlib import Path
+import os
 import re
 
 root = Path(__file__).resolve().parents[2]
+pack = root / "packaging/macos"
 cargo = Path(os.getenv("CARGO_HOME", Path.home() / ".cargo"))
 fonts = next((cargo / "registry/src").glob("*/epaint_default_fonts-0.29.1/fonts"))
-icon = (root / "media/hompcord.png").read_bytes()
+icon = root / "media/hompcord.png"
 for rel in re.findall(r"^- `(apps/hompcord/(?:assets|fonts)/[\w./-]+)`", (root / "RESOURCES.md").read_text(), re.M):
     path = root / rel
-    if path.exists() or "/dns/" in rel:
+    if path.exists() or "/dns/" in rel or path.suffix in (".ico", ".json"):
         continue
     if path.name.startswith("discord-icons"):
-        data = (root / "packaging/macos/lucide-hompcord.ttf").read_bytes()
+        source = pack / "lucide-hompcord.ttf"
     elif path.suffix == ".ttf":
-        data = (fonts / ("Hack-Regular.ttf" if "mono" in rel else "Ubuntu-Light.ttf")).read_bytes()
-    elif path.suffix == ".svg":
-        data = b'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="6" fill="#8890a8"/></svg>'
-    elif path.suffix in (".png", ".webp", ".jpg"):
-        data = icon
+        source = fonts / ("Hack-Regular.ttf" if "mono" in rel else "Ubuntu-Light.ttf")
+    elif path.name in ("hompcord-256.png", "icon-256.png"):
+        source = icon
+    elif path.name == "hompcord.svg":
+        continue  # Only the PNG is used in the Mac app.
     else:
-        continue
+        source = pack / "art" / path.relative_to(root / "apps/hompcord/assets")
     path.parent.mkdir(exist_ok=True, parents=True)
-    path.write_bytes(data)
+    path.write_bytes(source.read_bytes())

@@ -1,4 +1,4 @@
-name: macOS Rust smoke test
+name: macOS universal build
 on:
   push:
     branches: [apple/rust-mobile-macos]
@@ -25,7 +25,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
-      - name: Prepare test resources
+      - name: Prepare open artwork and fonts
         run: |
           cargo fetch --locked --target aarch64-apple-darwin
           python3 packaging/macos/ci-resources.py
@@ -38,9 +38,8 @@ jobs:
           sh packaging/macos/package.sh
           sh packaging/macos/smoke-test.sh
       - uses: actions/upload-artifact@v4
-        if: always() && hashFiles('dist/*.dmg') != ''
         with:
-          name: HompCord-macOS-test-only
+          name: HompCord-macOS-universal
           path: |
             dist/*.dmg
             dist/*.dmg.sha256

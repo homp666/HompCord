@@ -19,7 +19,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 lipo -create -output "$app/Contents/MacOS/hompcord" "$arm" "$intel"
 chmod 755 "$app/Contents/MacOS/hompcord"
 sed "s/@VERSION@/$version/g" packaging/macos/Info.plist > "$app/Contents/Info.plist"
-cp LICENSE THIRD_PARTY_NOTICES.md packaging/macos/LICENSE-Lucide "$app/Contents/Resources/"
+cp LICENSE THIRD_PARTY_NOTICES.md packaging/macos/LICENSE-* "$app/Contents/Resources/"
 
 # The icon in the sizes the Finder and the Dock ask for, up to the 256 px
 # picture there is.
