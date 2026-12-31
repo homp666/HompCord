@@ -41,11 +41,18 @@ jobs:
             xcrun simctl io "$device" screenshot "build/ios/$name.png"
           }
           launch start
-          launch web --discord-web
           launch demo --demo
           for screen in channels friends plugins settings studio; do
             launch "$screen" --demo "--$screen"
           done
+          # WebKit and Discord assets can take longer than the cold-start snapshot.
+          launch web --discord-web
+          sleep 32
+          kill -0 "$pid"
+          xcrun simctl io "$device" screenshot build/ios/web-40s.png
+          sleep 35
+          kill -0 "$pid"
+          xcrun simctl io "$device" screenshot build/ios/web-75s.png
           xcrun simctl terminate "$device" org.hompcord.ios
           # Capture a stack sample if the simulator hangs during the demo test.
           (
