@@ -128,7 +128,7 @@ struct ChannelsHomeView: View {
                         } placeholder: { Color.clear }
                     }
                 } else {
-                    Image("hompcord").resizable().scaledToFit()
+                    Image.hompMark.resizable().scaledToFit()
                 }
             }
             .frame(width: 46, height: 46)
@@ -209,7 +209,7 @@ struct AvatarView: View {
             if user != nil {
                 // Use the bundled mark offline, including in demo mode.
                 Color.white.mask {
-                    Image("hompcord").resizable().scaledToFit()
+                    Image.hompMark.resizable().scaledToFit()
                         .saturation(0).contrast(6).luminanceToAlpha()
                 }
             } else {

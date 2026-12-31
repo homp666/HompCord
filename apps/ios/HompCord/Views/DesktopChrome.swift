@@ -1,5 +1,17 @@
 import SwiftUI
 
+// Resolve the PNG explicitly because the binary shares its basename.
+extension Image {
+    static let hompMark: Image = {
+        guard let path = Bundle.main.path(forResource: "hompcord", ofType: "png"),
+              let image = UIImage(contentsOfFile: path) else {
+            return Image(systemName: "bubble.left.and.bubble.right.fill")
+        }
+        return Image(uiImage: image)
+    }()
+}
+
+
 /// Same Lucide code points as apps/hompcord/src/style.rs.
 struct DesktopIcon: View {
     let glyph: String

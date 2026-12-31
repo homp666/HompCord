@@ -13,7 +13,7 @@ struct EntryView: View {
         .overlay(alignment: .top) {
             GeometryReader { size in
                 if size.size.height > 500 {
-                    Image("hompcord").resizable().scaledToFit().frame(width: 64, height: 64)
+                    Image.hompMark.resizable().scaledToFit().frame(width: 64, height: 64)
                         .position(x: size.size.width / 2, y: size.size.height * 0.21 - 70)
                 }
             }.allowsHitTesting(false)

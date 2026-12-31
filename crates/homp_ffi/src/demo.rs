@@ -226,7 +226,7 @@ impl DemoState {
             i2,
             C_GENERAL,
             KAI,
-            "Try editing or deleting messages with `MessageLogger` enabled, or mention `<@1000>` — Markdown **bold**, *italic*, ~~strike~~, `code` and ||spoilers|| all work.",
+            "Where did you put the shortlist, <@1000>?",
             t2,
             false,
             json!([{ "count": 3, "me": false, "emoji": { "id": null, "name": "🔥" } }]),
@@ -238,7 +238,7 @@ impl DemoState {
             i3,
             C_GENERAL,
             BLOCKED,
-            "Message from a blocked user (hidden automatically when NoBlockedMessages is enabled).",
+            "Anyone have a spare invite?",
             t3,
             false,
             json!([]),
@@ -250,7 +250,7 @@ impl DemoState {
             i4,
             C_GENERAL,
             BOT,
-            "Hi! Type `ping` here and I'll reply. All 32 **HompPlugins** hooks are live on this chat.",
+            "Type **ping** and I’ll reply.",
             t4,
             false,
             json!([]),
@@ -264,6 +264,9 @@ impl DemoState {
             (205, ZOE, "Midnight blue with coral highlights. I’ve got the cover ready."),
             (215, KAI, "Just pinned my first plugin. Does that switch it on?"),
             (225, MIRA, "No, the star just keeps it at the top ✨"),
+            (228, MIRA, "I’ve got two new sketches."),
+            (230, MIRA, "Three new sketches. Found one in my bag ✨"),
+            (235, ZOE, "Wait, that one’s a surprise."),
         ] {
             let (id, timestamp) = id_at(offset);
             general.push(make_msg(id, C_GENERAL, author, content, timestamp, false, json!([]), json!([]), None));

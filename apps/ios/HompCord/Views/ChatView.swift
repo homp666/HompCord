@@ -324,7 +324,7 @@ struct ChatView: View {
                 .padding(.vertical, 11)
                 .foregroundStyle(palette.textNormal)
                 .onChange(of: draftText) { newValue in
-                    if !newValue.isEmpty && Date().timeIntervalSince(lastTypingSent) > 6 {
+                    if store.mode == .live && !newValue.isEmpty && Date().timeIntervalSince(lastTypingSent) > 6 {
                         lastTypingSent = Date()
                         store.triggerTyping(channelId: channel.id)
                     }
@@ -337,15 +337,14 @@ struct ChatView: View {
                 } label: {
                     DesktopIcon("\u{E76E}", "Емодзі").foregroundStyle(palette.textMuted)
                 }
-                if canSend || editingMessage != nil {
-                    Button { Task { await submit() } } label: {
-                        Image(systemName: editingMessage != nil ? "checkmark" : "paperplane.fill")
-                            .frame(width: 44, height: 44)
-                            .foregroundStyle(palette.accent)
-                    }
-                    .accessibilityLabel("Надіслати")
-                    .disabled(!canSend || isSending)
+                // Keep the text field width stable when a draft becomes sendable.
+                Button { Task { await submit() } } label: {
+                    Image(systemName: editingMessage != nil ? "checkmark" : "paperplane.fill")
+                        .frame(width: 44, height: 44)
+                        .foregroundStyle(canSend ? palette.accent : palette.textMuted.opacity(0.5))
                 }
+                .accessibilityLabel("Надіслати")
+                .disabled(!canSend || isSending)
             }
             .padding(.vertical, 3)
             .background(palette.inputBg, in: RoundedRectangle(cornerRadius: 10))
