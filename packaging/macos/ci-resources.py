@@ -15,7 +15,9 @@ for rel in re.findall(r"^- `(apps/hompcord/(?:assets|fonts)/[\w./-]+)`", (root /
     path = root / rel
     if path.exists() or "/dns/" in rel:
         continue
-    if path.suffix == ".ttf":
+    if path.name.startswith("discord-icons"):
+        data = (root / "packaging/macos/lucide-hompcord.ttf").read_bytes()
+    elif path.suffix == ".ttf":
         data = (fonts / ("Hack-Regular.ttf" if "mono" in rel else "Ubuntu-Light.ttf")).read_bytes()
     elif path.suffix == ".svg":
         data = b'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"><circle cx="12" cy="12" r="6" fill="#8890a8"/></svg>'
