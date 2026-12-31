@@ -47,32 +47,37 @@ struct ChannelsHomeView: View {
         GeometryReader { bounds in
             let wide = bounds.size.width >= 720
             let panel = wide ? CGFloat(300) : bounds.size.width
-            HStack(spacing: 0) {
-                VStack(spacing: 0) {
-                    HStack(spacing: 0) {
-                        servers
-                        Divider()
-                        RustSurface(snapshot: snapshot, action: handle)
-                    }
-                    account
-                }
-                .frame(width: panel)
-                .accessibilityHidden(!wide && !showingMenu)
-                .allowsHitTesting(wide || showingMenu)
+            // Keep the chat at a stable origin while the keyboard is dismissed.
+            // Moving a lazy message list outside its viewport can cause SwiftUI
+            // to continuously recalculate the visible rows.
+            ZStack(alignment: .leading) {
                 if let active {
                     ChatView(channel: active, revealChannels: wide ? nil : { showingMenu = true }, split: wide)
                         .id(active.id)
-                        .frame(width: wide ? bounds.size.width - panel : bounds.size.width)
+                        .padding(.leading, wide ? panel : 0)
                         .accessibilityHidden(!wide && showingMenu)
                         .allowsHitTesting(wide || !showingMenu)
                 } else if wide {
                     Text("Вибери канал").foregroundStyle(palette.textMuted)
-                        .frame(width: bounds.size.width - panel)
+                        .frame(maxWidth: .infinity).padding(.leading, panel)
+                }
+                if wide || showingMenu {
+                    VStack(spacing: 0) {
+                        HStack(spacing: 0) {
+                            servers
+                            Divider()
+                            RustSurface(snapshot: snapshot, action: handle)
+                        }
+                        account
+                    }
+                    .frame(width: panel)
+                    .background(palette.bgSecondary)
+                    .transition(reduceMotion ? .identity : .move(edge: .leading))
+                    .zIndex(1)
                 }
             }
-            .frame(width: wide || active == nil ? bounds.size.width : 2 * panel, alignment: .leading)
-            .offset(x: wide || showingMenu ? 0 : -panel)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: showingMenu)
+            .frame(width: bounds.size.width, height: bounds.size.height, alignment: .leading)
+            .contentShape(Rectangle())
             .onChange(of: showingMenu) { visible in
                 if visible { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
             }
@@ -80,7 +85,9 @@ struct ChannelsHomeView: View {
                 let dx = value.translation.width
                 guard !wide, active != nil, abs(dx) > 60, abs(dx) > 2 * abs(value.translation.height) else { return }
                 if dx > 0 && value.startLocation.x < 48 { showingMenu = true }
-                if dx < 0 && showingMenu { showingMenu = false }
+                if dx < 0 && showingMenu {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { showingMenu = false }
+                }
             })
         }
         .coordinateSpace(name: "workspace")

@@ -48,7 +48,7 @@ struct ChatView: View {
             channelHeader
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 1) {
+                    VStack(alignment: .leading, spacing: 1) {
                         if store.loadingChannels.contains(channel.id) && messages.isEmpty {
                             ProgressView("Завантаження повідомлень…")
                                 .padding(.top, 40)
