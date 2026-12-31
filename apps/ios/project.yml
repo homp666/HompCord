@@ -89,4 +89,17 @@ targets:
         GENERATE_INFOPLIST_FILE: "NO"
         SUPPORTS_MACCATALYST: "NO"
     scheme:
-      testTargets: []
+      testTargets:
+        - HompCordUITests
+  HompCordUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: HompCordUITests
+    dependencies:
+      - target: HompCord
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.hompcord.ios.uitests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_TARGET_NAME: HompCord

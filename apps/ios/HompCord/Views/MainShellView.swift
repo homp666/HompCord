@@ -27,6 +27,7 @@ struct MainShellView: View {
             }
             return Color(red: component(16), green: component(8), blue: component(0))
         }
+        result.accent = Color(hexRGB: theme.start)
         result.bgPrimary = surface(18, 0.13)
         result.bgSecondary = surface(11, 0.10)
         result.bgSecondaryAlt = result.bgSecondary

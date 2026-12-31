@@ -58,6 +58,7 @@ struct ChannelsHomeView: View {
                 }
                 .frame(width: panel)
                 .accessibilityHidden(!wide && !showingMenu)
+                .allowsHitTesting(wide || showingMenu)
                 if let active {
                     ChatView(channel: active, revealChannels: wide ? nil : { showingMenu = true }, split: wide)
                         .id(active.id)
@@ -184,8 +185,6 @@ struct AvatarView: View {
     let user: DiscordUser?
     let size: CGFloat
     var fallbackInitials: String = "?"
-    @Environment(\.hompPalette) private var palette
-
     var body: some View {
         if let url = user?.avatarURL(size: Int(size * 2)), user?.avatar != nil {
             AsyncImage(url: url) { phase in
@@ -203,20 +202,22 @@ struct AvatarView: View {
     }
 
     private var fallbackCircle: some View {
-        let color = avatarTint(for: user?.id ?? fallbackInitials)
+        let colors: [UInt32] = [0x5865F2, 0x757E8A, 0x3BA55C, 0xFAA61A, 0xED4245, 0xEB459F]
+        let color = Color(hexRGB: colors[user?.defaultAvatarIndex ?? 1])
         return ZStack {
             Circle().fill(color)
-            Text(String((user?.displayName ?? fallbackInitials).prefix(1)).uppercased())
-                .font(.system(size: size * 0.42, weight: .bold))
-                .foregroundStyle(.white)
+            if user != nil {
+                // Use the bundled mark offline, including in demo mode.
+                Color.white.mask {
+                    Image("hompcord").resizable().scaledToFit()
+                        .saturation(0).contrast(6).luminanceToAlpha()
+                }
+            } else {
+                Text(String(fallbackInitials.prefix(1)).uppercased())
+                    .font(.system(size: size * 0.42, weight: .bold)).foregroundStyle(.white)
+            }
         }
         .frame(width: size, height: size)
-    }
-
-    private func avatarTint(for seed: String) -> Color {
-        let paletteColors: [UInt32] = [0x5865F2, 0xE8590C, 0x23A55A, 0xEB459E, 0x3BA5E8, 0xFEE75C]
-        let hash = seed.utf8.reduce(0) { ($0 &* 31) &+ Int($1) }
-        return Color(hexRGB: paletteColors[Int(hash.magnitude % UInt(paletteColors.count))])
     }
 }
 

@@ -54,7 +54,6 @@ struct ThemeStudio: View {
     @Environment(\.hompPalette) private var palette
     @AppStorage("studio.saved") private var saved = Data()
     @AppStorage("studio.active") private var active = Data()
-    @AppStorage("studio.accent") private var accent = 0
     @State private var draft = GradientPreset()
     @State private var name = ""
     private var presets: [String:GradientPreset] {
@@ -114,10 +113,9 @@ struct ThemeStudio: View {
             HStack {
                 Button("Застосувати тему") {
                     active = (try? JSONEncoder().encode(draft)) ?? active
-                    accent = Int(draft.start)
                 }.buttonStyle(.borderedProminent).tint(Color(hexRGB: 0x5865F2))
                 Button("Скасувати") { draft = applied ?? GradientPreset() }
-                Button("Скинути") { active = Data(); accent = 0; draft = GradientPreset() }
+                Button("Скинути") { active = Data(); draft = GradientPreset() }
             }.buttonStyle(.bordered).font(.caption)
             Divider()
             HStack {

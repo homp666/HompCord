@@ -45,6 +45,11 @@ jobs:
           for screen in channels friends plugins settings studio; do
             launch "$screen" --demo "--$screen"
           done
+          xcrun simctl terminate "$device" org.hompcord.ios
+          xcodebuild test -project apps/ios/HompCord.xcodeproj -scheme HompCord \
+            -configuration Debug -destination "platform=iOS Simulator,id=$device" \
+            -derivedDataPath build/ios/DerivedData-sim -parallel-testing-enabled NO \
+            -only-testing:HompCordUITests CODE_SIGNING_ALLOWED=NO
           xcrun simctl shutdown "$device"
       - uses: actions/upload-artifact@v4
         if: always()

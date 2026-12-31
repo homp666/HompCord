@@ -53,12 +53,18 @@ struct MessageRowView: View {
                             Button {
                                 store.activeProfileRequest = .init(userId: message.author.id, guildId: message.guildId)
                             } label: {
-                                Text(message.displayName)
+                                Text(message.displayName).lineLimit(1)
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(store.roleColor(for: message) ?? palette.headerPrimary)
                             }
                             .buttonStyle(.plain)
 
+                            if let tag = message.author.serverTag {
+                                Text(tag).font(.system(size: 10, weight: .medium)).lineLimit(1)
+                                    .foregroundStyle(palette.textNormal)
+                                    .padding(.horizontal, 4).padding(.vertical, 2)
+                                    .background(palette.textMuted.opacity(0.18), in: RoundedRectangle(cornerRadius: 4))
+                            }
                             if message.author.isBot {
                                 Text("APP")
                                     .font(.system(size: 9, weight: .bold))

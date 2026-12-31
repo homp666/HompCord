@@ -11,11 +11,29 @@ struct DiscordUser: Codable, Identifiable, Equatable, Hashable {
     var bot: Bool?
     var system: Bool?
     var publicFlags: UInt64?
+    var primaryGuild: ServerTag?
+    var clan: ServerTag?
+
+    struct ServerTag: Codable, Hashable {
+        var tag: String?
+        var identityEnabled: Bool?
+        enum CodingKeys: String, CodingKey {
+            case tag
+            case identityEnabled = "identity_enabled"
+        }
+    }
+    var serverTag: String? {
+        guard let guild = primaryGuild ?? clan, guild.identityEnabled != false,
+              let tag = guild.tag, !tag.isEmpty else { return nil }
+        return tag
+    }
 
     enum CodingKeys: String, CodingKey {
         case id, username, avatar, discriminator, bot, system
         case globalName = "global_name"
         case publicFlags = "public_flags"
+        case primaryGuild = "primary_guild"
+        case clan
     }
 
     var displayName: String {
@@ -31,13 +49,14 @@ struct DiscordUser: Codable, Identifiable, Equatable, Hashable {
             let ext = hash.hasPrefix("a_") ? "gif" : "png"
             return URL(string: "https://cdn.discordapp.com/avatars/\(id)/\(hash).\(ext)?size=\(size)")
         }
-        let idx: UInt64
+        return URL(string: "https://cdn.discordapp.com/embed/avatars/\(defaultAvatarIndex).png")
+    }
+
+    var defaultAvatarIndex: Int {
         if let disc = discriminator, let num = UInt64(disc), num != 0 {
-            idx = num % 5
-        } else {
-            idx = ((UInt64(id) ?? 0) >> 22) % 6
+            return Int(num % 5)
         }
-        return URL(string: "https://cdn.discordapp.com/embed/avatars/\(idx).png")
+        return Int(((UInt64(id) ?? 0) >> 22) % 6)
     }
 }
 

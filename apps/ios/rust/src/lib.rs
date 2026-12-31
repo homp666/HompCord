@@ -20,7 +20,6 @@ struct Snapshot {
     foreground: u32,
     muted: u32,
     channels: Vec<Row>,
-    accent: u32,
 }
 #[derive(Deserialize)]
 struct Row {
@@ -94,76 +93,148 @@ impl Mobile {
         let data = &self.data;
         let mut action = String::new();
         let output = self.ctx.run(input, |ctx| {
-            let accent = rgb(data.accent,0x5865f2);
-            let surface = rgb(data.background,0x121214);
-            let card = rgb(0,0x28282d);
-            let soft = rgb(data.muted,0x96979e);
-            let normal = rgb(data.foreground,0xefeff1);
-            let label=|s:&str,sz:f32| RichText::new(s).color(Color32::WHITE).size(sz);
-            egui::CentralPanel::default().frame(egui::Frame::none().fill(surface)).show(ctx,|ui|{
-                ui.spacing_mut().item_spacing=vec2(8.,8.);
-                ui.style_mut().visuals.widgets.inactive.rounding=8.0.into();
-                if !data.home {
-                    egui::Frame::none().inner_margin(16.).show(ui, |ui| {
-                        egui::ScrollArea::vertical().show(ui,|ui|{
-                            ui.add_space((h*0.21-40.).max(12.));
-                            ui.vertical_centered(|ui|{
-                                ui.set_max_width((w-32.).min(460.));
-                                ui.label(label("HompCord",36.).strong());
-                                ui.label(RichText::new("Чати й сервери Discord").size(17.).color(soft));
-                                ui.add_space(25.);
-                                for (text,id,fill) in [("Увійти через Discord","login",accent),("Спробувати демо","demo",card)]{
-                                    if ui.add_sized([ui.available_width(),54.],egui::Button::new(label(text,17.)).fill(fill)).clicked(){ action=id.into(); }
-                                }
-                                ui.add_space(12.);
-                                ui.label(RichText::new("Демо працює без облікового запису. HompCord — сторонній клієнт. Discord може обмежити ваш акаунт.").size(14.).color(soft));
-                            });
-                        });
-                    });
-                    return;
-                }
-                ui.spacing_mut().item_spacing=vec2(0.,0.);
-                let (header,_) = ui.allocate_exact_size(vec2(w,52.),Sense::hover());
-                let p = ui.painter();
-                p.line_segment([header.left_bottom(),header.right_bottom()],(1.,normal.linear_multiply(0.1)));
-                p.with_clip_rect(Rect::from_min_max(header.min,pos2(w-48.,52.)))
-                    .text(pos2(16.,26.),Align2::LEFT_CENTER,&data.title,FontId::proportional(18.),normal);
-                let search = Rect::from_min_size(pos2(w-48.,2.),vec2(48.,48.));
-                p.text(search.center(),Align2::CENTER_CENTER,"\u{E721}",FontId::new(20.,icons()),soft);
-                if ui.interact(search,ui.id().with("search"),Sense::click()).clicked() { action="search".into(); }
-                if data.channels.is_empty(){
-                    ui.add_space(18.);
-                    ui.centered_and_justified(|ui|ui.label(RichText::new("Немає доступних чатів").color(soft)));
-                }
-                egui::ScrollArea::vertical().id_salt(("channels",&data.selected))
-                    .show_rows(ui,44.,data.channels.len(),|ui,range|{
-                    for row in &data.channels[range] {
-                        let category=row.kind==4;
-                        let active=!category && row.id==data.active;
-                        let (rect,response)=ui.allocate_exact_size(vec2(ui.available_width(),44.),Sense::click());
-                        let p=ui.painter_at(rect);
-                        if active || response.is_pointer_button_down_on(){
-                            p.rect_filled(rect.shrink2(vec2(8.,2.)),8.,normal.linear_multiply(0.1));
-                        }
-                        let tint=if active { normal } else { soft };
-                        let glyph=match row.kind {
-                            1|3=>"\u{F102A}", 4=>"\u{E70D}", -4=>"\u{E76C}",
-                            2|13=>"\u{F1010}",5=>"\u{F1002}",15=>"\u{F1003}", _=>"\u{F1001}"
-                        };
-                        let category=category || row.kind == -4;
-                        let y=rect.center().y;
-                        p.text(pos2(26.,y),Align2::CENTER_CENTER,glyph,FontId::new(if category {14.} else {20.},icons()),tint);
-                        p.text(pos2(44.,y),Align2::LEFT_CENTER,&row.title,FontId::proportional(if category {14.} else {17.}),if category {soft} else {normal});
-                        if response.clicked() {
-                            let event=if category {"category"} else {"channel"};
-                            action=format!("{event}:{}",row.id);
-                        }
+            egui::CentralPanel::default()
+                .frame(egui::Frame::none().fill(rgb(data.background, 0x121214)))
+                .show(ctx, |ui| {
+                    if data.home {
+                        data.sidebar(ui, w, &mut action);
+                    } else {
+                        entry(ui, w, h, &mut action);
                     }
                 });
-            });
         });
         self.action = CString::new(action).unwrap_or_default();
         output
+    }
+}
+
+fn entry(ui: &mut egui::Ui, w: f32, h: f32, action: &mut String) {
+    let accent = rgb(0, 0x5865f2);
+    let card = rgb(0, 0x28282d);
+    let soft = rgb(0, 0x96979e);
+    let label = |s: &str, sz: f32| RichText::new(s).color(Color32::WHITE).size(sz);
+    ui.spacing_mut().item_spacing = vec2(8., 8.);
+    ui.style_mut().visuals.widgets.inactive.rounding = 8.0.into();
+    const NOTE: &str = concat!(
+        "Демо працює без облікового запису. ",
+        "HompCord — сторонній клієнт. Discord може обмежити ваш акаунт."
+    );
+    egui::Frame::none().inner_margin(16.).show(ui, |ui| {
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            ui.add_space((h * 0.21 - 40.).max(12.));
+            ui.vertical_centered(|ui| {
+                ui.set_max_width((w - 32.).min(460.));
+                ui.label(label("HompCord", 36.).strong());
+                ui.label(
+                    RichText::new("Чати й сервери Discord")
+                        .size(17.)
+                        .color(soft),
+                );
+                ui.add_space(25.);
+                for (text, id, fill) in [
+                    ("Увійти через Discord", "login", accent),
+                    ("Спробувати демо", "demo", card),
+                ] {
+                    if ui
+                        .add_sized(
+                            [ui.available_width(), 54.],
+                            egui::Button::new(label(text, 17.)).fill(fill),
+                        )
+                        .clicked()
+                    {
+                        *action = id.into();
+                    }
+                }
+                ui.add_space(12.);
+                ui.label(RichText::new(NOTE).size(14.).color(soft));
+            });
+        });
+    });
+}
+
+impl Snapshot {
+    fn sidebar(&self, ui: &mut egui::Ui, w: f32, action: &mut String) {
+        let soft = rgb(self.muted, 0x96979e);
+        let normal = rgb(self.foreground, 0xefeff1);
+        ui.spacing_mut().item_spacing = vec2(0., 0.);
+        let (header, _) = ui.allocate_exact_size(vec2(w, 52.), Sense::hover());
+        let p = ui.painter();
+        p.line_segment(
+            [header.left_bottom(), header.right_bottom()],
+            (1., normal.linear_multiply(0.1)),
+        );
+        p.with_clip_rect(Rect::from_min_max(header.min, pos2(w - 48., 52.)))
+            .text(
+                pos2(16., 26.),
+                Align2::LEFT_CENTER,
+                &self.title,
+                FontId::proportional(18.),
+                normal,
+            );
+        let search = Rect::from_min_size(pos2(w - 48., 2.), vec2(48., 48.));
+        p.text(
+            search.center(),
+            Align2::CENTER_CENTER,
+            "\u{E721}",
+            FontId::new(20., icons()),
+            soft,
+        );
+        if ui
+            .interact(search, ui.id().with("search"), Sense::click())
+            .clicked()
+        {
+            *action = "search".into();
+        }
+        if self.channels.is_empty() {
+            ui.add_space(18.);
+            ui.centered_and_justified(|ui| {
+                ui.label(RichText::new("Немає доступних чатів").color(soft))
+            });
+        }
+        egui::ScrollArea::vertical()
+            .id_salt(("channels", &self.selected))
+            .show_rows(ui, 44., self.channels.len(), |ui, range| {
+                for row in &self.channels[range] {
+                    let category = matches!(row.kind, 4 | -4);
+                    let active = !category && row.id == self.active;
+                    let (rect, response) =
+                        ui.allocate_exact_size(vec2(ui.available_width(), 44.), Sense::click());
+                    let p = ui.painter_at(rect);
+                    if active || response.is_pointer_button_down_on() {
+                        p.rect_filled(rect.shrink2(vec2(8., 2.)), 8., normal.linear_multiply(0.1));
+                    }
+                    let tint = if active { normal } else { soft };
+                    let glyph = match row.kind {
+                        1 | 3 => "\u{F102A}",
+                        4 => "\u{E70D}",
+                        -4 => "\u{E76C}",
+                        2 | 13 => "\u{F1010}",
+                        5 => "\u{F1002}",
+                        15 => "\u{F1003}",
+                        _ => "\u{F1001}",
+                    };
+
+                    let y = rect.center().y;
+                    p.text(
+                        pos2(26., y),
+                        Align2::CENTER_CENTER,
+                        glyph,
+                        FontId::new(if category { 14. } else { 20. }, icons()),
+                        tint,
+                    );
+                    p.text(
+                        pos2(44., y),
+                        Align2::LEFT_CENTER,
+                        &row.title,
+                        FontId::proportional(if category { 14. } else { 17. }),
+                        if category { soft } else { normal },
+                    );
+                    if response.clicked() {
+                        let event = if category { "category" } else { "channel" };
+                        *action = format!("{event}:{}", row.id);
+                    }
+                }
+            });
     }
 }
 

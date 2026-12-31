@@ -203,6 +203,7 @@ struct ChatView: View {
                 Button {
                     if let revealChannels { revealChannels() } else { dismiss() }
                 } label: { DesktopIcon("\u{E72B}", "Назад") }
+                .accessibilityIdentifier("chat.back")
             }
             Text(channel.isDM ? "\u{F102A}" : channel.isVoice ? "\u{F1010}" : "\u{F1001}")
                 .font(.custom("lucide", fixedSize: 20))
@@ -317,6 +318,7 @@ struct ChatView: View {
                     text: $draftText,
                     axis: .vertical
                 )
+                .accessibilityIdentifier("chat.draft")
                 .lineLimit(1...5)
                 .font(.callout)
                 .padding(.vertical, 11)
