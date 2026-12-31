@@ -6,6 +6,7 @@ struct LoginWebViewSheet: View {
     @Environment(\.hompPalette) private var palette
     @State private var noteText: String?
     @State private var isLoading = true
+    @State private var reload = 0
 
     let onSignedIn: (String) -> Void
 
@@ -29,6 +30,7 @@ struct LoginWebViewSheet: View {
                         noteText: $noteText,
                         onToken: onSignedIn
                     )
+                    .id(reload)
                     if isLoading {
                         ProgressView("Завантаження discord.com…")
                             .padding(20)
@@ -40,6 +42,13 @@ struct LoginWebViewSheet: View {
             .navigationTitle("Вхід у Discord")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Оновити") {
+                        noteText = nil
+                        isLoading = true
+                        reload += 1
+                    }
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Скасувати") { dismiss() }
                 }
@@ -127,7 +136,12 @@ private struct HardenedLoginWebView: UIViewRepresentable {
             DispatchQueue.main.async { self.isLoading.wrappedValue = false }
         }
 
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            self.webView(webView, didFail: navigation, withError: error)
+        }
+
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+            guard (error as NSError).code != NSURLErrorCancelled else { return }
             DispatchQueue.main.async {
                 self.isLoading.wrappedValue = false
                 self.noteText.wrappedValue = error.localizedDescription

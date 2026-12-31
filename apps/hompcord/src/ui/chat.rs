@@ -3000,7 +3000,7 @@ impl HompCord {
                         && !unread_here
                         && prev.is_some_and(|p| {
                             p.author.id == m.author.id
-                                && m.id.timestamp_ms().saturating_sub(p.id.timestamp_ms()) < 7 * 60_000
+                                && m.id.within_group_of(p.id)
                                 && m.kind == 0
                                 && !m.is_forward()
                                 && is_regular(p)

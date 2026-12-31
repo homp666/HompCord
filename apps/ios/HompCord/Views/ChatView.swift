@@ -11,7 +11,9 @@ struct ChatView: View {
     @EnvironmentObject private var store: HompStore
     @Environment(\.hompPalette) private var palette
 
-    @State private var draft = ChatDraft()
+    let draft: ChatDraft
+    @State private var editDraft = ChatDraft()
+    private var input: ChatDraft { editingMessage == nil ? draft : editDraft }
     @State private var replyingTo: DiscordMessage?
     @State private var replyMention = true
     @State private var editingMessage: DiscordMessage?
@@ -44,6 +46,8 @@ struct ChatView: View {
     }
 
     var body: some View {
+        let messages = self.messages
+        let userNames = self.userNames
         VStack(spacing: 0) {
             channelHeader
             ScrollViewReader { proxy in
@@ -74,11 +78,17 @@ struct ChatView: View {
 
                         ForEach(Array(messages.enumerated()), id: \.element.id) { idx, msg in
                             let prev = idx > 0 ? messages[idx - 1] : nil
-                            let compact = prev != nil
-                                && prev?.author.id == msg.author.id
-                                && msg.referencedMessage == nil
-                                && prev?.isDeletedByLogger == msg.isDeletedByLogger
-
+                            let compact = prev.map { msg.groups(after: $0) } ?? false
+                            if let date = msg.day, prev?.day != date {
+                                HStack(spacing: 10) {
+                                    Rectangle().frame(height: 1).opacity(0.22)
+                                    Text(date, format: .dateTime.day().month(.wide).year())
+                                        .font(.caption.weight(.semibold)).fixedSize()
+                                    Rectangle().frame(height: 1).opacity(0.22)
+                                }
+                                .foregroundStyle(palette.textMuted)
+                                .padding(.horizontal, 14).padding(.vertical, 10)
+                            }
                             MessageRowView(
                                 message: msg,
                                 compact: compact,
@@ -99,7 +109,7 @@ struct ChatView: View {
                                 onEdit: {
                                     replyingTo = nil
                                     editingMessage = msg
-                                    draft.text = msg.content
+                                    editDraft.text = msg.content
                                 },
                                 onReactPrompt: {
                                     quickReactTarget = msg
@@ -139,7 +149,7 @@ struct ChatView: View {
                 .background(palette.bgPrimary)
             }
 
-            composerBar
+            composerBar.disabled(isSending)
         }
         .background(StudioBackground())
         .toolbar(.hidden, for: .navigationBar)
@@ -209,6 +219,12 @@ struct ChatView: View {
                 .padding(.leading, split ? 14 : 0).accessibilityHidden(true)
             Text(channel.displayTitle).font(.headline).foregroundStyle(palette.headerPrimary)
                 .lineLimit(1).padding(.leading, 6)
+            if store.mode == .demo {
+                Text("ДЕМО").font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(palette.textMuted).padding(4)
+                    .background(palette.bgFloating, in: RoundedRectangle(cornerRadius: 4))
+                    .padding(.leading, 6)
+            }
             Spacer(minLength: 0)
             Button { showPins = true } label: { DesktopIcon("\u{E718}", "Закріплені") }
             if channel.guildId != nil {
@@ -261,7 +277,7 @@ struct ChatView: View {
                     Spacer()
                     Button {
                         editingMessage = nil
-                        draft.text = ""
+                        editDraft.text = ""
                     } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(palette.textMuted)
                     }
@@ -312,7 +328,8 @@ struct ChatView: View {
                     DesktopIcon("\u{E710}", "Додати вкладення").foregroundStyle(palette.textMuted)
                 }
 
-                ChatInput(draft: draft, channel: channel, editing: editingMessage != nil,
+                .disabled(editingMessage != nil)
+                ChatInput(draft: input, channel: channel, editing: editingMessage != nil,
                           hasAttachments: !stagedAttachments.isEmpty, sending: isSending) {
                     Task { await submit() }
                 }
@@ -325,42 +342,33 @@ struct ChatView: View {
         }
     }
 
-    private var canSend: Bool {
-        !draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !stagedAttachments.isEmpty
-    }
-
     private func submit() async {
-        let text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard canSend else { return }
+        let original = input.text
+        let text = original.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !isSending, !text.isEmpty || (editingMessage == nil && !stagedAttachments.isEmpty) else { return }
         isSending = true
         defer { isSending = false }
 
         if let edit = editingMessage {
-            editingMessage = nil
-            draft.text = ""
-            await store.editMessage(edit, newContent: text)
+            if await store.editMessage(edit, newContent: text), editingMessage?.id == edit.id {
+                editingMessage = nil
+                editDraft.text = ""
+            }
             return
         }
 
-        let uploads = stagedAttachments.map {
+        let files = stagedAttachments
+        let uploads = files.map {
             HompCoreBridge.AttachmentUpload(path: $0.localURL.path, filename: $0.filename, description: nil)
         }
-        let reply = replyingTo
-        let ping = replyMention
-        draft.text = ""
+        let ok = await store.sendMessage(channelId: channel.id, content: text,
+                                         replyTo: replyingTo, replyMention: replyMention, attachments: uploads)
+        guard ok else { return }
+        if draft.text == original { draft.text = "" }
         replyingTo = nil
-        stagedAttachments = []
-
-        let ok = await store.sendMessage(
-            channelId: channel.id,
-            content: text,
-            replyTo: reply,
-            replyMention: ping,
-            attachments: uploads
-        )
-        if ok {
-            ProtectedStorage.clearStagedUploads()
-        }
+        let ids = Set(files.map(\.id))
+        stagedAttachments.removeAll { ids.contains($0.id) }
+        for file in files { try? FileManager.default.removeItem(at: file.localURL) }
     }
 
     private func handlePickedPhotos(_ items: [PhotosPickerItem]) async {
@@ -476,5 +484,21 @@ private struct MembersSheet: View {
                 }
             }
         }
+    }
+}
+
+private extension DiscordMessage {
+    var day: Date? {
+        guard let value = UInt64(id) else { return nil }
+        let millis = (value >> 22) + 1_420_070_400_000
+        return Calendar.current.startOfDay(for: Date(timeIntervalSince1970: Double(millis) / 1000))
+    }
+
+    func groups(after previous: DiscordMessage) -> Bool {
+        guard previous.author.id == author.id, previous.day == day,
+              previous.isDeletedByLogger == isDeletedByLogger, referencedMessage == nil,
+              (type ?? 0) == 0, [0, 19].contains(previous.type ?? 0),
+              let earlier = UInt64(previous.id), let current = UInt64(id) else { return false }
+        return hc_within_message_group(earlier, current)
     }
 }

@@ -28,7 +28,7 @@ struct HompCordApp: App {
                         .zIndex(100)
                 }
             }
-            .sheet(isPresented: $store.showLoginSheet) {
+            .fullScreenCover(isPresented: $store.showLoginSheet) {
                 LoginWebViewSheet { token in
                     store.completeWebLogin(token: token)
                 }

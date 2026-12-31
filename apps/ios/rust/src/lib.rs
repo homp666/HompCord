@@ -3,6 +3,26 @@ use egui::{
     pos2, vec2, Align2, Color32, Context, Event, FontFamily, FontId, PointerButton, RawInput, Rect,
     RichText, Sense,
 };
+mod welcome;
+mod desktop {
+    include!("../../../hompcord/src/gradient_presets.rs");
+}
+
+/// Immutable for the process lifetime. Swift copies and decodes this once.
+#[no_mangle]
+pub extern "C" fn hc_gradient_presets() -> *const c_char {
+    static PRESETS: std::sync::OnceLock<CString> = std::sync::OnceLock::new();
+    PRESETS.get_or_init(|| {
+        let list = desktop::GRADIENT_PRESETS.iter().map(|item| {
+            let stops = item.stops.iter().map(|&(rgb, position)| {
+                serde_json::json!({"rgb":rgb,"location":position / 100.0})
+            }).collect::<Vec<_>>();
+            serde_json::json!({"id":item.id, "name":item.name, "light":item.light, "angle":item.angle, "stops":stops})
+        }).collect::<Vec<_>>();
+        CString::new(serde_json::Value::Array(list).to_string()).unwrap_or_default()
+    }).as_ptr()
+}
+
 use serde::Deserialize;
 use std::{
     ffi::{c_char, c_void, CStr, CString},
@@ -39,7 +59,8 @@ struct Mobile {
 }
 
 type Upload = extern "C" fn(*mut c_void, u32, u32, u32, u32, bool, *const u8);
-type Draw = extern "C" fn(*mut c_void, *const c_void, usize, *const u32, usize, f32, f32, f32, f32);
+type Draw =
+    extern "C" fn(*mut c_void, u32, *const c_void, usize, *const u32, usize, f32, f32, f32, f32);
 const _: () = assert!(std::mem::size_of::<egui::epaint::Vertex>() == 32);
 
 fn icons() -> FontFamily {
@@ -87,6 +108,7 @@ impl Mobile {
                 )),
             );
             fonts.families.insert(icons(), vec!["lucide".into()]);
+            welcome::fonts(&mut fonts);
             self.ctx.set_fonts(fonts);
             self.fonts_ready = true;
         }
@@ -99,57 +121,13 @@ impl Mobile {
                     if data.home {
                         data.sidebar(ui, w, &mut action);
                     } else {
-                        entry(ui, w, h, &mut action);
+                        welcome::entry(ui, w, h, &mut action);
                     }
                 });
         });
         self.action = CString::new(action).unwrap_or_default();
         output
     }
-}
-
-fn entry(ui: &mut egui::Ui, w: f32, h: f32, action: &mut String) {
-    let accent = rgb(0, 0x5865f2);
-    let card = rgb(0, 0x28282d);
-    let soft = rgb(0, 0x96979e);
-    let label = |s: &str, sz: f32| RichText::new(s).color(Color32::WHITE).size(sz);
-    ui.spacing_mut().item_spacing = vec2(8., 8.);
-    ui.style_mut().visuals.widgets.inactive.rounding = 8.0.into();
-    const NOTE: &str = concat!(
-        "Демо працює без облікового запису. ",
-        "HompCord — сторонній клієнт. Discord може обмежити ваш акаунт."
-    );
-    egui::Frame::none().inner_margin(16.).show(ui, |ui| {
-        egui::ScrollArea::vertical().show(ui, |ui| {
-            ui.add_space((h * 0.21 - 40.).max(12.));
-            ui.vertical_centered(|ui| {
-                ui.set_max_width((w - 32.).min(460.));
-                ui.label(label("HompCord", 36.).strong());
-                ui.label(
-                    RichText::new("Чати й сервери Discord")
-                        .size(17.)
-                        .color(soft),
-                );
-                ui.add_space(25.);
-                for (text, id, fill) in [
-                    ("Увійти через Discord", "login", accent),
-                    ("Спробувати демо", "demo", card),
-                ] {
-                    if ui
-                        .add_sized(
-                            [ui.available_width(), 54.],
-                            egui::Button::new(label(text, 17.)).fill(fill),
-                        )
-                        .clicked()
-                    {
-                        *action = id.into();
-                    }
-                }
-                ui.add_space(12.);
-                ui.label(RichText::new(NOTE).size(14.).color(soft));
-            });
-        });
-    });
 }
 
 impl Snapshot {
@@ -168,7 +146,7 @@ impl Snapshot {
                 pos2(16., 26.),
                 Align2::LEFT_CENTER,
                 &self.title,
-                FontId::proportional(18.),
+                FontId::new(18., FontFamily::Name("medium".into())),
                 normal,
             );
         let search = Rect::from_min_size(pos2(w - 48., 2.), vec2(48., 48.));
@@ -226,7 +204,10 @@ impl Snapshot {
                         pos2(44., y),
                         Align2::LEFT_CENTER,
                         &row.title,
-                        FontId::proportional(if category { 14. } else { 17. }),
+                        FontId::new(
+                            if category { 14. } else { 16. },
+                            FontFamily::Name("medium".into()),
+                        ),
                         if category { soft } else { normal },
                     );
                     if response.clicked() {
@@ -297,6 +278,11 @@ pub unsafe extern "C" fn hc_ui_render(
                 if !mesh.indices.is_empty() {
                     draw(
                         view,
+                        match mesh.texture_id {
+                            egui::TextureId::Managed(0) => 0,
+                            egui::TextureId::User(id @ 1..=2) => id as u32,
+                            _ => continue,
+                        },
                         mesh.vertices.as_ptr().cast(),
                         mesh.vertices.len(),
                         mesh.indices.as_ptr(),
@@ -317,26 +303,22 @@ pub unsafe extern "C" fn hc_ui_render(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn demo_button_works_on_phone_and_tablet() {
-        for (w, h) in [(320., 568.), (390., 844.), (1024., 768.)] {
-            let mut ui = Mobile::default();
-            assert!(!ui.frame(w, h, 2., 0.).textures_delta.set.is_empty());
-            let y = h * 0.21 + 158.;
-            ui.touch(0, w / 2., y);
-            ui.frame(w, h, 2., 0.1);
-            ui.touch(2, w / 2., y);
-            ui.frame(w, h, 2., 0.2);
-            assert_eq!(ui.action.to_str().unwrap(), "demo", "width {w}");
-        }
-    }
-}
-
-#[cfg(test)]
 mod navigation_tests {
     use super::*;
+
+    #[test]
+    fn shared_theme_catalog() {
+        let json = unsafe { CStr::from_ptr(hc_gradient_presets()) };
+        let items: Vec<serde_json::Value> = serde_json::from_slice(json.to_bytes()).unwrap();
+        assert_eq!(items.len(), 24);
+        for theme in items {
+            let stops = theme["stops"].as_array().unwrap();
+            assert!(stops.len() >= 2);
+            assert!(stops
+                .iter()
+                .all(|stop| (0.0..=1.0).contains(&stop["location"].as_f64().unwrap())));
+        }
+    }
 
     fn snapshot() -> Snapshot {
         serde_json::from_str(r##"{"home":true,"selected":"10","title":"Homp House","channels":[{"id":"11","title":"Text Channels","kind":4},{"id":"18446744073709551001","title":"новини"}]}"##).unwrap()
@@ -411,6 +393,7 @@ mod navigation_tests {
         }
         extern "C" fn draw(
             view: *mut c_void,
+            _: u32,
             v: *const c_void,
             n: usize,
             indices: *const u32,

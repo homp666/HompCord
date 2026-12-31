@@ -52,7 +52,7 @@ struct ChannelsHomeView: View {
             // to continuously recalculate the visible rows.
             ZStack(alignment: .leading) {
                 if let active {
-                    ChatView(channel: active, revealChannels: wide ? nil : { showingMenu = true }, split: wide)
+                    ChatView(channel: active, revealChannels: wide ? nil : { showingMenu = true }, split: wide, draft: store.draft(for: active.id))
                         .id(active.id)
                         .padding(.leading, wide ? panel : 0)
                         .accessibilityHidden(!wide && showingMenu)
@@ -159,7 +159,7 @@ struct ChannelsHomeView: View {
                 }
             VStack(alignment: .leading, spacing: 1) {
                 Text(store.currentUser?.displayName ?? "HompCord").font(.subheadline.bold())
-                Text(store.mode == .demo ? "Демо" : store.myCustomText).font(.caption).foregroundStyle(palette.textMuted)
+                Text(store.mode == .demo ? "Демо" : (store.myCustomText.isEmpty ? "Discord" : store.myCustomText)).font(.caption).foregroundStyle(palette.textMuted)
             }.lineLimit(1)
             Spacer()
             Button { selectedTab = 1 } label: { DesktopIcon("\u{F100C}", "Друзі") }

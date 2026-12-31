@@ -90,7 +90,7 @@ struct FriendsView: View {
                 set: { if !$0 { activeDM = nil } }
             )) {
                 if let dm = activeDM {
-                    ChatView(channel: dm)
+                    ChatView(channel: dm, draft: store.draft(for: dm.id))
                 }
             }
             .sheet(isPresented: $showGlobalSearch) {

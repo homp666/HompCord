@@ -48,6 +48,7 @@ struct ChatInput: View {
                     .foregroundStyle(enabled ? palette.accent : palette.textMuted.opacity(0.5))
             }
             .accessibilityLabel("Надіслати")
+            .accessibilityIdentifier("chat.send")
             .disabled(!enabled || sending)
         }
     }

@@ -15,6 +15,11 @@ pub const DISCORD_EPOCH: u64 = 1_420_070_400_000;
 pub struct Id(pub u64);
 
 impl Id {
+    /// Discord groups consecutive messages for less than seven minutes.
+    pub fn within_group_of(self, earlier: Id) -> bool {
+        self.timestamp_ms().saturating_sub(earlier.timestamp_ms()) < 7 * 60_000
+    }
+
     pub fn timestamp_ms(self) -> u64 {
         (self.0 >> 22) + DISCORD_EPOCH
     }

@@ -15,7 +15,7 @@ settings:
     CODE_SIGNING_ALLOWED: "NO"
     CODE_SIGNING_REQUIRED: "NO"
     MARKETING_VERSION: "0.7.0"
-    CURRENT_PROJECT_VERSION: "10"
+    CURRENT_PROJECT_VERSION: "11"
 
 targets:
   HompCord:
@@ -23,6 +23,8 @@ targets:
     platform: iOS
     sources:
       - path: HompCord
+      - path: rust/assets/OpenSans-OFL.txt
+        buildPhase: resources
       - path: ../../packaging/macos/lucide-hompcord.ttf
         buildPhase: resources
       - path: ../../packaging/macos/LICENSE-Lucide
@@ -35,7 +37,7 @@ targets:
         CFBundleDevelopmentRegion: uk
         CFBundleDisplayName: HompCord
         CFBundleShortVersionString: "0.7.0"
-        CFBundleVersion: "10"
+        CFBundleVersion: "11"
         UIAppFonts: [lucide-hompcord.ttf]
         LSRequiresIPhoneOS: true
         UIRequiresFullScreen: true

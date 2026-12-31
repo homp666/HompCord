@@ -52,6 +52,16 @@ final class HompStore: ObservableObject {
     @Published var appLockEnabled: Bool = false
     @Published var isAppLocked: Bool = false
 
+    private var sessionGeneration = 0
+    private var drafts: [String: ChatDraft] = [:]
+
+    func draft(for channel: String) -> ChatDraft {
+        if let saved = drafts[channel] { return saved }
+        let draft = ChatDraft()
+        drafts[channel] = draft
+        return draft
+    }
+
     private let bridge = HompCoreBridge.shared
     private var eventLoopTask: Task<Void, Never>?
     private var initialized = false
@@ -154,7 +164,6 @@ final class HompStore: ObservableObject {
     func completeWebLogin(token: String) {
         showLoginSheet = false
         startLive(token: token, saveToKeychain: true)
-        toastInfo = "Вхід виконано. Токен збережено в iOS Keychain."
     }
 
     func signOut() async {
@@ -167,6 +176,8 @@ final class HompStore: ObservableObject {
     }
 
     private func resetSessionData() {
+        sessionGeneration &+= 1
+        drafts.removeAll()
         currentUser = nil
         guilds = []
         privateChannels = []
@@ -438,12 +449,18 @@ final class HompStore: ObservableObject {
     }
 
     func fetchMessages(channelId: String, beforeId: String?) async {
-        loadingChannels.insert(channelId)
-        defer { loadingChannels.remove(channelId) }
+        let generation = sessionGeneration
+        guard loadingChannels.insert(channelId).inserted else { return }
+        defer { if generation == sessionGeneration { loadingChannels.remove(channelId) } }
         do {
             let fetched = try await bridge.fetchMessages(channelId: channelId, beforeId: beforeId, limit: 50)
+            guard generation == sessionGeneration else { return }
             let chronological = fetched.reversed()
-            var existing = beforeId == nil ? [] : (messagesByChannel[channelId] ?? [])
+            // A gateway event can arrive while the HTTP request is in flight.
+            let latestFetched = fetched.compactMap { UInt64($0.id) }.max() ?? 0
+            var existing = (messagesByChannel[channelId] ?? []).filter {
+                beforeId != nil || (UInt64($0.id) ?? 0) > latestFetched
+            }
             for m in chronological {
                 usersById[m.author.id] = m.author
                 if !existing.contains(where: { $0.id == m.id }) {
@@ -452,10 +469,11 @@ final class HompStore: ObservableObject {
             }
             existing.sort { (UInt64($0.id) ?? 0) < (UInt64($1.id) ?? 0) }
             messagesByChannel[channelId] = existing
-            if beforeId == nil, let last = existing.last {
+            if beforeId == nil, selectedChannelId == channelId, let last = existing.last {
                 bridge.ackMessage(channelId: channelId, messageId: last.id)
             }
         } catch {
+            guard generation == sessionGeneration else { return }
             toastError = "Не вдалося завантажити повідомлення: \(error.localizedDescription)"
         }
     }
@@ -467,31 +485,37 @@ final class HompStore: ObservableObject {
         replyMention: Bool,
         attachments: [HompCoreBridge.AttachmentUpload]
     ) async -> Bool {
+        let generation = sessionGeneration
         do {
-            if let sent = try await bridge.sendMessage(
+            guard let sent = try await bridge.sendMessage(
                 channelId: channelId,
                 content: content,
                 replyToMessageId: replyTo?.id,
                 replyToGuildId: replyTo?.guildId,
                 replyMention: replyMention,
                 attachments: attachments
-            ) {
-                upsertMessage(sent)
-            }
+            ) else { return false }
+            guard generation == sessionGeneration else { return false }
+            upsertMessage(sent)
             return true
         } catch {
+            guard generation == sessionGeneration else { return false }
             toastError = "Не вдалося надіслати: \(error.localizedDescription)"
             return false
         }
     }
 
-    func editMessage(_ msg: DiscordMessage, newContent: String) async {
+    func editMessage(_ msg: DiscordMessage, newContent: String) async -> Bool {
+        let generation = sessionGeneration
         do {
-            if let updated = try await bridge.editMessage(channelId: msg.channelId, messageId: msg.id, content: newContent) {
-                upsertMessage(updated)
-            }
+            guard let updated = try await bridge.editMessage(channelId: msg.channelId, messageId: msg.id, content: newContent),
+                  generation == sessionGeneration else { return false }
+            upsertMessage(updated)
+            return true
         } catch {
+            guard generation == sessionGeneration else { return false }
             toastError = "Не вдалося змінити: \(error.localizedDescription)"
+            return false
         }
     }
 

@@ -41,6 +41,12 @@ final class MobileCanvas: MTKView {
     private var queue: MTLCommandQueue?
     private var pipeline: MTLRenderPipelineState?
     private var atlas: MTLTexture?
+    private func texture(_ image: UIImage?) -> MTLTexture? {
+        guard let cg = image?.cgImage, let device else { return nil }
+        return try? MTKTextureLoader(device: device).newTexture(cgImage: cg, options: [.SRGB: false])
+    }
+    private lazy var welcome = texture(UIImage(named: "WelcomeArt"))
+    private lazy var mark = texture(Bundle.main.path(forResource: "hompcord", ofType: "png").flatMap { UIImage(contentsOfFile: $0) })
     private var encoder: MTLRenderCommandEncoder?
     private var previous: MTLCommandBuffer?
     var pending: String?
@@ -98,10 +104,11 @@ final class MobileCanvas: MTKView {
                     canvas.atlas = canvas.device?.makeTexture(descriptor:d)
                 }
                 canvas.atlas?.replace(region:MTLRegionMake2D(Int(x),Int(y),Int(w),Int(h)),mipmapLevel:0,withBytes:bytes,bytesPerRow:Int(w)*4)
-            }, { raw,vertices,n,indices,count,x,y,right,bottom in
+            }, { raw,textureID,vertices,n,indices,count,x,y,right,bottom in
                 guard let raw, let vertices, let indices else { return }
                 let canvas = Unmanaged<MobileCanvas>.fromOpaque(raw).takeUnretainedValue()
-                guard let enc = canvas.encoder, let atlas = canvas.atlas,
+                let image = textureID == 1 ? canvas.welcome : (textureID == 2 ? canvas.mark : canvas.atlas)
+                guard let enc = canvas.encoder, let atlas = image,
                       let vb = canvas.device?.makeBuffer(bytes:vertices,length:Int(n)*32,options:[]),
                       let ib = canvas.device?.makeBuffer(bytes:indices,length:Int(count)*4,options:[]) else { return }
                 let s = Float(canvas.drawableSize.width / canvas.bounds.width)

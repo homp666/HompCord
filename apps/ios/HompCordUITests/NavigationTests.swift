@@ -20,5 +20,10 @@ final class NavigationTests: XCTestCase {
         XCTAssertTrue(draft.waitForExistence(timeout: 20))
         XCTAssertEqual(draft.value as? String, "12345")
         XCTAssertTrue(app.tabBars.firstMatch.exists)
+        let send = app.buttons["chat.send"]
+        XCTAssertTrue(send.isEnabled)
+        send.tap()
+        XCTAssertTrue(app.staticTexts["12345"].waitForExistence(timeout: 15))
+        XCTAssertFalse(send.isEnabled)
     }
 }

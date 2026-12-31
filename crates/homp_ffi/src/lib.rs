@@ -3,7 +3,7 @@
 //! All functions catch panics across the FFI boundary and return heap-allocated
 //! UTF-8 JSON strings that callers must release with `homp_string_free`.
 
-pub use homp_mobile::{hc_ui_free, hc_ui_input, hc_ui_new, hc_ui_render};
+pub use homp_mobile::{hc_gradient_presets, hc_ui_free, hc_ui_input, hc_ui_new, hc_ui_render};
 mod demo;
 mod plugins;
 mod theme;
@@ -574,6 +574,11 @@ pub extern "C" fn homp_logout() -> *mut c_char {
         state.stop_session();
         Ok(json!({ "ok": true }))
     })
+}
+
+#[no_mangle]
+pub extern "C" fn hc_within_message_group(earlier: u64, current: u64) -> bool {
+    Id(current).within_group_of(Id(earlier))
 }
 
 #[no_mangle]
@@ -1393,6 +1398,13 @@ mod tests {
         homp_string_free(bad);
         let bv: Value = serde_json::from_str(&bs).unwrap();
         assert_eq!(bv["ok"], false);
+    }
+
+    #[test]
+    fn group_boundary_matches_desktop() {
+        let first = 1u64 << 52;
+        assert!(hc_within_message_group(first, first + (419_999u64 << 22)));
+        assert!(!hc_within_message_group(first, first + (420_000u64 << 22)));
     }
 
     #[test]

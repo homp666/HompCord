@@ -228,7 +228,7 @@ struct SettingsView: View {
 
                 // About section
                 Section("Про HompCord") {
-                    LabeledContent("Версія", value: "0.7.0 (10)")
+                    LabeledContent("Версія", value: "0.7.0 (11)")
                         .listRowBackground(palette.bgCard)
                     LabeledContent("Ядро", value: "Rust discord + homp_plugins")
                         .listRowBackground(palette.bgCard)

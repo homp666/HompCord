@@ -63,6 +63,16 @@ struct MainShellView: View {
                 }
                 .tag(3)
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if store.mode == .live && store.connection != .connected {
+                HStack(spacing: 10) {
+                    ProgressView().controlSize(.small)
+                    Text(store.connection == .connecting ? "Підключення до Discord…" : "Зв’язок із Discord втрачено")
+                        .font(.subheadline.weight(.medium))
+                    Spacer()
+                }.padding(12).background(colors.bgFloating)
+            }
+        }
         .environment(\.hompPalette, colors)
         .tint(palette.accent)
         .toolbarBackground(palette.bgSecondaryAlt, for: .tabBar)
