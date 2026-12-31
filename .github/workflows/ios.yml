@@ -2,7 +2,7 @@ name: iOS Build
 
 on:
   push:
-    branches: [main, feat/ios]
+    branches: [feat/ios]
     tags: ["ios-v*"]
     paths:
       - "Cargo.toml"
@@ -53,7 +53,7 @@ jobs:
 
       - name: Run Rust unit tests for shared crates
         run: |
-          cargo test -p discord -p homp_plugins -p homp_ffi
+          cargo test --locked -p discord -p homp_plugins -p homp_ffi -p homp_mobile
 
       - name: Build unsigned HompCord-iOS.ipa
         run: |

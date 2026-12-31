@@ -166,6 +166,11 @@ private struct HardenedLoginWebView: UIViewRepresentable {
         }
 
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+            // Reject subframes and web content outside the expected HTTPS origin.
+            let origin = message.frameInfo.securityOrigin
+            guard let webView, message.webView === webView, message.frameInfo.isMainFrame,
+                  origin.protocol == "https", origin.host.lowercased() == "discord.com",
+                  origin.port == 0 || origin.port == 443 else { return }
             guard message.name == "hompLogin", let raw = message.body as? String, !delivered else { return }
 
             if raw.hasPrefix("page:" + capability) {
