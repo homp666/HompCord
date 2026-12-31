@@ -1,0 +1,51 @@
+name: iPhone simulator
+on:
+  push:
+    branches: [apple/ios-rust]
+    paths: ['.github/workflows/ios-simulator.yml', 'apps/ios/**', 'scripts/build-ios.sh', 'crates/homp_ffi/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-sim-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      CARGO_PROFILE_RELEASE_LTO: 'false'
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: '1'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '64'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: brew install xcodegen cmake
+      - run: cargo test --locked --release -p homp_mobile
+      - run: bash scripts/build-ios.sh sim
+      - name: Verify cold start and offline demo on iPhone
+        run: |
+          set -euo pipefail
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;print(next(d["udid"] for r,ds in sorted(json.load(sys.stdin)["devices"].items(),reverse=True) if ".iOS-" in r for d in ds if d["name"].startswith("iPhone")))')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" build/ios/HompCord-Simulator.app
+          launch() {
+            name=$1
+            shift
+            pid=$(xcrun simctl launch --terminate-running-process "$device" org.hompcord.ios "$@" | awk '{print $NF}')
+            sleep 8
+            kill -0 "$pid"
+            xcrun simctl io "$device" screenshot "build/ios/$name.png"
+          }
+          launch start
+          launch demo --demo
+          xcrun simctl shutdown "$device"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iPhone-simulator-screens
+          path: build/ios/*.png
+          if-no-files-found: warn

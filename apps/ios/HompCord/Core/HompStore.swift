@@ -95,6 +95,12 @@ final class HompStore: ObservableObject {
         }
 
         startEventLoop()
+        #if targetEnvironment(simulator)
+        if ProcessInfo.processInfo.arguments.contains("--demo") {
+            startDemo()
+            return
+        }
+        #endif
 
         if let savedToken = KeychainStore.loadToken(), !savedToken.isEmpty {
             startLive(token: savedToken, saveToKeychain: false)
