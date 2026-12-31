@@ -46,6 +46,23 @@ jobs:
             launch "$screen" --demo "--$screen"
           done
           xcrun simctl terminate "$device" org.hompcord.ios
+          # Capture a stack sample if the simulator hangs during the demo test.
+          (
+            for i in {1..90}; do
+              pid=$(pgrep -x HompCord | head -1 || true)
+              if [[ -n "$pid" ]]; then
+                sleep 50
+                if kill -0 "$pid" 2>/dev/null; then
+                  sample "$pid" 2 -file build/ios/demo-sample.txt || true
+                  head -120 build/ios/demo-sample.txt || true
+                fi
+                break
+              fi
+              sleep 2
+            done
+          ) &
+          watcher=$!
+          trap 'kill "$watcher" 2>/dev/null || true' EXIT
           xcodebuild test -project apps/ios/HompCord.xcodeproj -scheme HompCord \
             -configuration Debug -destination "platform=iOS Simulator,id=$device" \
             -derivedDataPath build/ios/DerivedData-sim -parallel-testing-enabled NO \

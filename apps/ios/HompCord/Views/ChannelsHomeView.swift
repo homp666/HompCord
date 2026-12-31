@@ -211,6 +211,7 @@ struct AvatarView: View {
                 Color.white.mask {
                     Image.hompMark.resizable().scaledToFit()
                         .saturation(0).contrast(6).luminanceToAlpha()
+                        .clipShape(Circle().inset(by: size * 0.065))
                 }
             } else {
                 Text(String(fallbackInitials.prefix(1)).uppercased())

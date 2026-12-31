@@ -8,7 +8,7 @@ final class NavigationTests: XCTestCase {
         app.launchArguments = ["--demo"]
         app.launch()
 
-        let draft = app.textFields["chat.draft"]
+        let draft = app.textViews["chat.draft"]
         XCTAssertTrue(draft.waitForExistence(timeout: 30))
         draft.tap()
         draft.typeText("12345")

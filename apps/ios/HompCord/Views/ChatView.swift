@@ -11,7 +11,7 @@ struct ChatView: View {
     @EnvironmentObject private var store: HompStore
     @Environment(\.hompPalette) private var palette
 
-    @State private var draftText = ""
+    @State private var draft = ChatDraft()
     @State private var replyingTo: DiscordMessage?
     @State private var replyMention = true
     @State private var editingMessage: DiscordMessage?
@@ -22,7 +22,6 @@ struct ChatView: View {
     @State private var showSearch = false
     @State private var showMembers = false
     @State private var isSending = false
-    @State private var lastTypingSent: Date = .distantPast
     @State private var revealedSpoilers: Set<String> = []
     @State private var quickReactTarget: DiscordMessage?
 
@@ -100,7 +99,7 @@ struct ChatView: View {
                                 onEdit: {
                                     replyingTo = nil
                                     editingMessage = msg
-                                    draftText = msg.content
+                                    draft.text = msg.content
                                 },
                                 onReactPrompt: {
                                     quickReactTarget = msg
@@ -262,7 +261,7 @@ struct ChatView: View {
                     Spacer()
                     Button {
                         editingMessage = nil
-                        draftText = ""
+                        draft.text = ""
                     } label: {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(palette.textMuted)
                     }
@@ -313,38 +312,10 @@ struct ChatView: View {
                     DesktopIcon("\u{E710}", "Додати вкладення").foregroundStyle(palette.textMuted)
                 }
 
-                TextField(
-                    channel.isDM ? "Написати \(channel.displayTitle)…" : "Написати в #\(channel.displayTitle)…",
-                    text: $draftText,
-                    axis: .vertical
-                )
-                .accessibilityIdentifier("chat.draft")
-                .lineLimit(1...5)
-                .font(.callout)
-                .padding(.vertical, 11)
-                .foregroundStyle(palette.textNormal)
-                .onChange(of: draftText) { newValue in
-                    if store.mode == .live && !newValue.isEmpty && Date().timeIntervalSince(lastTypingSent) > 6 {
-                        lastTypingSent = Date()
-                        store.triggerTyping(channelId: channel.id)
-                    }
+                ChatInput(draft: draft, channel: channel, editing: editingMessage != nil,
+                          hasAttachments: !stagedAttachments.isEmpty, sending: isSending) {
+                    Task { await submit() }
                 }
-
-                Menu {
-                    ForEach(["👍","❤️","😂","🎉","🔥","👀","✨","🙂"], id: \.self) { emoji in
-                        Button(emoji) { draftText.append(emoji) }
-                    }
-                } label: {
-                    DesktopIcon("\u{E76E}", "Емодзі").foregroundStyle(palette.textMuted)
-                }
-                // Keep the text field width stable when a draft becomes sendable.
-                Button { Task { await submit() } } label: {
-                    Image(systemName: editingMessage != nil ? "checkmark" : "paperplane.fill")
-                        .frame(width: 44, height: 44)
-                        .foregroundStyle(canSend ? palette.accent : palette.textMuted.opacity(0.5))
-                }
-                .accessibilityLabel("Надіслати")
-                .disabled(!canSend || isSending)
             }
             .padding(.vertical, 3)
             .background(palette.inputBg, in: RoundedRectangle(cornerRadius: 10))
@@ -355,18 +326,18 @@ struct ChatView: View {
     }
 
     private var canSend: Bool {
-        !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !stagedAttachments.isEmpty
+        !draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !stagedAttachments.isEmpty
     }
 
     private func submit() async {
-        let text = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard canSend else { return }
         isSending = true
         defer { isSending = false }
 
         if let edit = editingMessage {
             editingMessage = nil
-            draftText = ""
+            draft.text = ""
             await store.editMessage(edit, newContent: text)
             return
         }
@@ -376,7 +347,7 @@ struct ChatView: View {
         }
         let reply = replyingTo
         let ping = replyMention
-        draftText = ""
+        draft.text = ""
         replyingTo = nil
         stagedAttachments = []
 
