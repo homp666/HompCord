@@ -71,6 +71,11 @@ extension NavigationTests {
         XCTAssertTrue(alert.staticTexts["Для дзвінків і трансляцій увійдіть у Discord. У демо мікрофон вимкнений."].exists)
         XCTAssertFalse(app.buttons["Завершити"].exists)
         alert.buttons.firstMatch.tap()
-        XCTAssertTrue(phone.isHittable)
+        // The system alert can still cover the header after tap() returns.
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(phone.wait(for: \.isHittable, toEqual: true, timeout: 15))
+        phone.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        XCTAssertTrue(alert.staticTexts["Для дзвінків і трансляцій увійдіть у Discord. У демо мікрофон вимкнений."].exists)
     }
 }
