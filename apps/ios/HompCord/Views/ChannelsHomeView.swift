@@ -103,6 +103,12 @@ struct ChannelsHomeView: View {
             guard store.mode == .demo, guild != nil, active == nil else { return }
             #if targetEnvironment(simulator)
             if ProcessInfo.processInfo.arguments.contains("--channels") { return }
+            if ProcessInfo.processInfo.arguments.contains("--demo-dm"), let dm = store.privateChannels.first {
+                store.selectedGuildId = nil
+                active = dm
+                showingMenu = false
+                return
+            }
             #endif
             if let first = channels.first(where: { $0.isTextLike }) { open(first.id) }
         }

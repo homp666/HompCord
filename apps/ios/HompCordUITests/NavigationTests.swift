@@ -55,3 +55,22 @@ extension NavigationTests {
         XCTAssertFalse(app.staticTexts["Підключено до Discord"].exists)
     }
 }
+
+extension NavigationTests {
+    @MainActor
+    func testDemoCallNeverOpensMicrophoneOrDials() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--demo-dm"]
+        app.launch()
+        let phone = app.buttons["call.dm"]
+        XCTAssertTrue(phone.waitForExistence(timeout: 30))
+        phone.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        XCTAssertTrue(alert.staticTexts["Для дзвінків і трансляцій увійдіть у Discord. У демо мікрофон вимкнений."].exists)
+        XCTAssertFalse(app.buttons["Завершити"].exists)
+        alert.buttons.firstMatch.tap()
+        XCTAssertTrue(phone.isHittable)
+    }
+}

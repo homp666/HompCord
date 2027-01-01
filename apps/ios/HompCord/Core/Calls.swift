@@ -98,7 +98,16 @@ extension HompStore {
         guard call.channel != nil else { return }
         try? HompCoreBridge.shared.call(["action":"leave"])
         call = CallState()
-        try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+        // CPAL closes its audio units on a worker. Retry after it drains.
+        let session = AVAudioSession.sharedInstance()
+        do { try session.setActive(false, options: [.notifyOthersOnDeactivation]) }
+        catch {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                guard let self, self.call.channel == nil, self.permissionRequest == nil else { return }
+                try? session.setActive(false, options: [.notifyOthersOnDeactivation])
+            }
+        }
     }
 
     func resetCalls() {

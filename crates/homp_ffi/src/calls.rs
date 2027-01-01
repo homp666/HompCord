@@ -538,3 +538,111 @@ pub unsafe extern "C" fn homp_watch_frame(
     .flatten()
     .unwrap_or(0)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fixture(guild: Option<u64>) -> (Call, tokio::sync::mpsc::UnboundedReceiver<GatewayCommand>) {
+        let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+        (
+            Call {
+                tx,
+                guild,
+                user: 7,
+                channel: 11,
+                generation: generation(),
+                session: None,
+                server: None,
+                handle: None,
+                connected: false,
+                muted: false,
+                deaf: false,
+                suppressed: false,
+                ring: false,
+                stream: None,
+            },
+            rx,
+        )
+    }
+
+    fn stream() -> Stream {
+        Stream {
+            generation: generation(),
+            key: "call:11:42".into(),
+            source: None,
+            rtc: None,
+            server: None,
+            watching: None,
+            sharing: None,
+            connected: false,
+        }
+    }
+
+    #[test]
+    fn dm_and_guild_use_distinct_stream_keys() {
+        assert_eq!(fixture(None).0.key(42), "call:11:42");
+        assert_eq!(fixture(Some(123)).0.key(42), "guild:123:11:42");
+    }
+
+    #[test]
+    fn guild_join_deafen_and_hang_up() {
+        let (mut call, mut rx) = fixture(Some(88));
+        call.voice_state(false).unwrap();
+        call.deaf = true;
+        call.voice_state(false).unwrap();
+        call.voice_state(true).unwrap();
+        for (idx, muted) in [false, true, true].into_iter().enumerate() {
+            let GatewayCommand::Send(msg) = rx.try_recv().unwrap() else {
+                panic!()
+            };
+            assert_eq!(msg["op"], 4);
+            let d = &msg["d"];
+            assert_eq!(d["guild_id"], "88");
+            assert_eq!(
+                d["channel_id"],
+                if idx == 2 { Value::Null } else { json!("11") }
+            );
+            assert_eq!(d["self_mute"], muted);
+            assert_eq!(d["self_deaf"], muted);
+            assert_eq!(d["self_video"], false);
+        }
+    }
+
+    #[test]
+    fn stream_setup_accepts_both_event_orders_and_fallback_channel() {
+        for reversed in [false, true] {
+            let mut s = stream();
+            let create = ("STREAM_CREATE", json!({"rtc_server_id":"42"}));
+            let update = (
+                "STREAM_SERVER_UPDATE",
+                json!({"token":"test","endpoint":"dummy.invalid"}),
+            );
+            let mut events = [create, update];
+            if reversed {
+                events.reverse()
+            }
+            s.observe(events[0].0, &events[0].1);
+            assert!(s.rtc.is_none() || s.server.is_none());
+            s.observe(events[1].0, &events[1].1);
+            assert_eq!(s.rtc, Some((42, 42)));
+            assert!(s.server.is_some());
+            s.observe("STREAM_SERVER_UPDATE", &json!({"endpoint":null}));
+            assert!(s.server.is_none());
+            s.observe(
+                "STREAM_CREATE",
+                &json!({"rtc_server_id":42,"rtc_channel_id":"71"}),
+            );
+            assert_eq!(s.rtc, Some((42, 71)));
+        }
+    }
+
+    #[test]
+    fn leaving_a_viewer_does_not_delete_the_broadcast() {
+        let (mut c, mut rx) = fixture(None);
+        c.stream = Some(stream());
+        c.stop_stream();
+        assert!(c.stream.is_none());
+        assert!(rx.try_recv().is_err());
+    }
+}

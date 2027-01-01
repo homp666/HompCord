@@ -54,6 +54,7 @@ private final class FramePump: @unchecked Sendable {
 final class AppCapture: NSObject, RPScreenRecorderDelegate {
     private var pump: FramePump?
     private var failure: (() -> Void)?
+    private var awaitingFrame = false
     private var stopping = false
     private var starting = false
 
@@ -66,6 +67,7 @@ final class AppCapture: NSObject, RPScreenRecorderDelegate {
         let owner = FramePump()
         self.pump = owner
         self.failure = failure
+        awaitingFrame = true
         starting = true
         recorder.startCapture(handler: { [weak self] sample, kind, error in
             if error != nil {
@@ -75,7 +77,10 @@ final class AppCapture: NSObject, RPScreenRecorderDelegate {
             } else if kind == .video {
                 owner.push(sample) { width, height in
                     DispatchQueue.main.async { [weak self] in
-                        if self?.pump === owner { ready(width, height) }
+                        if self?.pump === owner {
+                            self?.awaitingFrame = false
+                            ready(width, height)
+                        }
                     }
                 }
             }
@@ -91,7 +96,7 @@ final class AppCapture: NSObject, RPScreenRecorderDelegate {
             }
         })
         DispatchQueue.main.asyncAfter(deadline: .now() + 40) { [weak self] in
-            if self?.pump === owner && !recorder.isRecording { self?.failure?() }
+            if self?.pump === owner && self?.awaitingFrame == true { self?.failure?() }
         }
     }
 
