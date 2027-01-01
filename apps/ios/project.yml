@@ -15,7 +15,7 @@ settings:
     CODE_SIGNING_ALLOWED: "NO"
     CODE_SIGNING_REQUIRED: "NO"
     MARKETING_VERSION: "0.7.0"
-    CURRENT_PROJECT_VERSION: "12"
+    CURRENT_PROJECT_VERSION: "13"
 
 targets:
   HompCord:
@@ -37,12 +37,14 @@ targets:
         CFBundleDevelopmentRegion: uk
         CFBundleDisplayName: HompCord
         CFBundleShortVersionString: "0.7.0"
-        CFBundleVersion: "12"
+        CFBundleVersion: "13"
         UIAppFonts: [lucide-hompcord.ttf]
         LSRequiresIPhoneOS: true
         UIRequiresFullScreen: true
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: false
+        NSMicrophoneUsageDescription: "Для голосових каналів і дзвінків у Discord."
+        UIBackgroundModes: [audio]
         NSFaceIDUsageDescription: "HompCord використовує Face ID для блокування доступу до інтерфейсу."
         NSPhotoLibraryUsageDescription: "HompCord потребує доступу до фото для надсилання вкладень у чати."
         UIApplicationSceneManifest:

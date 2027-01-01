@@ -26,3 +26,4 @@ sha2 = "0.10"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "fs", "io-util"] }
 url = "2"
 homp_mobile = { path = "../../apps/ios/rust" }
+voice = { path = "../voice" }
