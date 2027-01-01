@@ -8,7 +8,7 @@
   <a href="https://github.com/homp666/HompCord/releases/tag/v0.7.0"><strong>Завантажити для Linux (Arch / tar.gz)</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases/download/v0.7.0/HompCord-Setup.msi"><strong>Завантажити для Windows (MSI)</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases/download/v0.7.0/HompCord-0.7.0-macos-universal.dmg"><strong>macOS (DMG)</strong></a>
-  &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases/download/v0.7.0/HompCord-iOS.ipa"><strong>iOS (IPA без підпису, збірка 12)</strong></a>
+  &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases/download/v0.7.0/HompCord-iOS.ipa"><strong>iOS (IPA без підпису, збірка 13)</strong></a>
   &nbsp; · &nbsp; <a href="https://github.com/homp666/HompCord/releases">Усі випуски і SHA-256</a>
   &nbsp; · &nbsp; <a href="https://homp666.github.io/hompcord.html">Сайт</a>
 </p>
@@ -80,7 +80,7 @@ Get-FileHash .\HompCord-Setup.msi -Algorithm SHA256
 
 ## iPhone та iPad · iOS 16+
 
-У [збірці 12](apps/ios/README.md) стартовий екран малює Rust/egui через Metal. Ядро Rust підключається до API та Gateway Discord. Розмова, налаштування й системна панель вкладок використовують SwiftUI та UIKit.
+У [збірці 13](apps/ios/README.md) стартовий екран малює Rust/egui через Metal. Ядро Rust підключається до API та Gateway Discord. Розмова, налаштування й системна панель вкладок використовують SwiftUI та UIKit.
 
 - **Увійти в HompCord** відкриває вхід у клієнт із плагінами й 24 градієнтами з десктопної версії. Проведіть від лівого краю екрана, щоб побачити канали. Чернетка залишається в чаті під час перемикання каналів.
 - **Вебрежим Discord** відкриває discord.com в окремому приватному вікні без тем і плагінів HompCord. Закриття вікна завершує локальний сеанс.
@@ -88,7 +88,9 @@ Get-FileHash .\HompCord-Setup.msi -Algorithm SHA256
 
 У **Налаштуваннях** можна знайти Nitro, передплати, подарунки, прискорення серверів і магазин. Під час купівлі HompCord відкриває discord.com. Там перевірте остаточну ціну й умови. У розділі **З’єднання з Discord** видно, чи отримав клієнт дані вашого акаунта. Кнопка перевірки API працює й без входу.
 
-IPA поширюється без підпису. Завантаження IPA не встановлює програму. Для підпису й встановлення підійде [SideStore](https://docs.sidestore.io/docs/installation/prerequisites) або AltStore Classic. На симуляторі перевірено старт, форму входу у вебрежимі, демочат і перехід до Nitro. Вхід на фізичному iPhone не підтверджено. Голосові дзвінки й трансляції на iOS поки недоступні.
+IPA поширюється без підпису. Завантаження IPA не встановлює програму. Для підпису й встановлення підійде [SideStore](https://docs.sidestore.io/docs/installation/prerequisites) або AltStore Classic. На симуляторі перевірено старт, форму входу у вебрежимі, демочат і перехід до Nitro. Вхід, звук і трансляції на фізичному iPhone ще не перевірено.
+
+У збірці 13 для тестування доступні голосові канали, особисті дзвінки, перегляд Go Live та показ вмісту HompCord через ReplayKit. **Під час показу учасники бачать відкриті чати.** Згортання застосунку завершує показ. [Як почати дзвінок і трансляцію](https://github.com/homp666/HompCord/blob/main/apps/ios/README.md#дзвінки-та-go-live-на-iphone).
 
 <p align="center">
   <img src="media/iphone-start.png" width="240" alt="Стартовий екран HompCord на симуляторі iPhone">
