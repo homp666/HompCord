@@ -4,7 +4,7 @@
 // Copyright (c) 2026 Serein contributors. Licensed under MIT OR Apache-2.0; HompCord's
 // modifications are under the same terms. See crates/voice/NOTICE.md.
 //
-// HompCord changes: screen capture on Windows and Linux (macOS capture removed; other
+// HompCord changes: screen capture on Windows and Linux (macOS capture removed; iOS uses ReplayKit, other
 // platforms report that sharing is unsupported; Linux capture is in `screen/*_linux.rs`,
 // adapted from a later Serein); cameras on Windows, Linux and, experimentally, macOS;
 // HompCord's quality presets and Discord-like bitrates; a
@@ -13,7 +13,7 @@
 // Pacing, keyframe handling, bitrate adaptation and the encoder fallback follow Serein.
 //! Explicitly selected, memory-only screen capture and H.264 encoding for Go Live.
 use crate::{stats::Counters, video_receive::VideoSink};
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "ios"))]
 use crate::{stats::Engine, video_receive::Publisher};
 use std::sync::{
     Arc,
@@ -38,7 +38,7 @@ mod camera_dshow;
 #[cfg(target_os = "windows")]
 #[path = "screen/capture_windows.rs"]
 mod capture;
-#[cfg(any(test, target_os = "windows", target_os = "macos"))]
+#[cfg(any(test, target_os = "windows", target_os = "macos", target_os = "ios"))]
 #[path = "screen/convert.rs"]
 mod convert;
 #[cfg(target_os = "linux")]
@@ -66,6 +66,9 @@ pub(crate) use linux::Pick;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Pick {}
 
+#[cfg(any(target_os = "ios", test))]
+pub(crate) mod replay;
+
 pub(crate) const MAX_RAW_BYTES: usize = 3840 * 2160 * 4;
 pub(crate) const MAX_ENCODED_BYTES: usize = 2 * 1024 * 1024;
 /// Widest local preview handed to the application: sharp on a large tile, yet a quarter of
@@ -76,7 +79,7 @@ pub(crate) const PREVIEW_WIDTH: usize = 1280;
 /// costs many predicted frames' worth of bits, so they are kept rare (Serein used 2 s).
 pub(crate) const KEYFRAME_SECONDS: u32 = 5;
 /// The preview refreshes at most this often, and only while the application reads it.
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "ios"))]
 const PREVIEW_INTERVAL: std::time::Duration = std::time::Duration::from_millis(66);
 /// Longest system-audio chunk accepted from the OS: 100 ms of 48 kHz stereo.
 pub(crate) const MAX_AUDIO_SAMPLES: usize = 4800 * 2;
@@ -125,7 +128,7 @@ impl SourceId {
 
 /// A camera's id from the system's stable name for it (FNV-1a; never zero, which is "no
 /// source").
-#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "ios", target_os = "linux"))]
 pub(crate) fn camera_id(link: &str) -> u64 {
     link.bytes()
         .fold(0xcbf2_9ce4_8422_2325u64, |hash, byte| {
@@ -285,7 +288,7 @@ impl Settings {
     }
 }
 
-#[cfg_attr(not(any(target_os = "windows", target_os = "macos")), allow(dead_code))] // Windows and macOS capture.
+#[cfg_attr(not(any(target_os = "windows", target_os = "macos", target_os = "ios")), allow(dead_code))] // Windows and macOS capture.
 pub(crate) struct RawFrame {
     pub width: u32,
     pub height: u32,
@@ -389,6 +392,10 @@ pub(crate) fn source_size(id: SourceId) -> Result<(u32, u32), &'static str> {
     return capture::source_size(id);
     #[cfg(target_os = "linux")]
     return linux::source_size(id);
+    #[cfg(target_os = "ios")]
+    if let SourceId::Display(size) = id {
+        return Ok(((size >> 32) as u32, size as u32));
+    }
     #[cfg(not(any(target_os = "windows", target_os = "linux")))]
     {
         let _ = id;
@@ -423,6 +430,7 @@ impl Worker {
     ) -> Result<(Self, Video), &'static str> {
         // macOS: cameras only (experimental), no screens.
         let supported = cfg!(any(target_os = "windows", target_os = "linux"))
+            || (cfg!(target_os = "ios") && matches!(settings.source, SourceId::Display(_)))
             || (cfg!(target_os = "macos") && matches!(settings.source, SourceId::Camera(_)));
         if !settings.valid() || !supported {
             return Err("Screen sharing is unavailable for these settings or this platform");
@@ -529,7 +537,7 @@ impl Drop for Worker {
 
 /// The worker thread's view of the share.
 #[cfg_attr(
-    not(any(target_os = "windows", target_os = "macos", target_os = "linux")),
+    not(any(target_os = "windows", target_os = "macos", target_os = "ios", target_os = "linux")),
     allow(dead_code)
 )]
 struct Shared {
@@ -546,7 +554,7 @@ struct Shared {
     preview_wanted: Arc<AtomicBool>,
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "ios", target_os = "linux")))]
 fn encode_loop(
     _shared: &Shared,
     _send: &tokio::sync::mpsc::Sender<EncodedFrame>,
@@ -568,7 +576,7 @@ fn encode_loop(
 }
 
 /// One running capture and the queues between it and the encoder.
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "ios"))]
 struct Capturing {
     frames: std::sync::mpsc::Receiver<RawFrame>,
     recycle: std::sync::mpsc::SyncSender<Vec<u8>>,
@@ -583,7 +591,7 @@ struct Capturing {
     _source: Box<dyn std::any::Any>,
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "ios"))]
 impl Capturing {
     fn start(
         settings: Settings,
@@ -597,6 +605,12 @@ impl Capturing {
         #[cfg(target_os = "windows")]
         let mut fullscreen = None;
         let source: Box<dyn std::any::Any> = match settings.source {
+            #[cfg(target_os = "ios")]
+            SourceId::Display(_) => {
+                let _ = (audio, shared);
+                Box::new(replay::attach(frames_send, recycled, pending.clone(), stopped.clone())?)
+            }
+            #[cfg(not(target_os = "ios"))]
             SourceId::Camera(id) => {
                 let _ = audio;
                 Box::new(camera::Camera::start(
@@ -647,7 +661,7 @@ impl Capturing {
     }
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "ios"))]
 impl Drop for Capturing {
     fn drop(&mut self) {
         self.stopped.store(true, Ordering::Release);
@@ -657,7 +671,7 @@ impl Drop for Capturing {
 /// Windows already paces screen pictures before GPU readback. A slow readback followed
 /// by a fast one can deliver two on-time pictures close together. Only cameras and
 /// repeats of the last picture for a keyframe request need pacing here.
-#[cfg(any(test, target_os = "windows", target_os = "macos"))]
+#[cfg(any(test, target_os = "windows", target_os = "macos", target_os = "ios"))]
 fn encode_due(
     settings: Settings,
     fresh: bool,
@@ -679,14 +693,14 @@ fn encode_due(
 
 /// Keep the last picture (including its pointer) pending if it arrives inside the
 /// preview interval. A receive timeout can then publish it once if the desktop goes still.
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "ios"))]
 #[derive(Default)]
 struct PreviewPacer {
     last: Option<std::time::Instant>,
     pending: bool,
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "ios"))]
 impl PreviewPacer {
     fn due(&mut self, fresh: bool, now: std::time::Instant, wanted: &AtomicBool) -> bool {
         self.pending |= fresh;
@@ -702,7 +716,7 @@ impl PreviewPacer {
     }
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "ios"))]
 fn encode_loop(
     shared: &Shared,
     send: &tokio::sync::mpsc::Sender<EncodedFrame>,
@@ -879,7 +893,7 @@ fn encode_loop(
 
 /// Keep the newest captured picture (returning the replaced buffer to capture) and decide
 /// whether to encode now: fresh pictures always, the retained one for a keyframe request.
-#[cfg_attr(not(any(target_os = "windows", target_os = "macos")), allow(dead_code))] // Windows and macOS capture.
+#[cfg_attr(not(any(target_os = "windows", target_os = "macos", target_os = "ios")), allow(dead_code))] // Windows and macOS capture.
 fn retain_screen_frame(
     latest: &mut Option<RawFrame>,
     previous: Option<RawFrame>,
@@ -1025,8 +1039,8 @@ impl ScreenEncoder {
     }
 }
 
-/// macOS (cameras only, experimental): OpenH264, without a hardware encoder yet.
-#[cfg(target_os = "macos")]
+/// Apple platforms use the software encoder for cameras and ReplayKit.
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 struct ScreenEncoder {
     software: openh264::encoder::Encoder,
     /// Reused I420 picture.
@@ -1035,7 +1049,7 @@ struct ScreenEncoder {
     bitrate: u32,
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 impl ScreenEncoder {
     fn new(settings: Settings, bitrate: u32) -> Result<Self, &'static str> {
         Ok(Self {
@@ -1079,7 +1093,7 @@ impl ScreenEncoder {
 
 /// Scale `frame` into a reused I420 picture of `width` x `height` and encode it with
 /// OpenH264.
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "ios"))]
 fn encode_bgra(
     encoder: &mut openh264::encoder::Encoder,
     i420: &mut Vec<u8>,
@@ -1200,7 +1214,7 @@ fn encode_yuv(
     Ok((data, is_keyframe))
 }
 
-#[cfg_attr(not(any(target_os = "windows", target_os = "macos")), allow(dead_code))] // Windows and macOS capture.
+#[cfg_attr(not(any(target_os = "windows", target_os = "macos", target_os = "ios")), allow(dead_code))] // Windows and macOS capture.
 fn validate_frame(frame: &RawFrame) -> Result<(usize, usize), &'static str> {
     let row_bytes = (frame.width as usize)
         .checked_mul(4)
@@ -1233,7 +1247,7 @@ pub(crate) fn preview_size(width: usize, height: usize, max_width: usize) -> (us
 
 /// Scale a BGRA capture into RGBA (opaque), averaging a 2x2 tap footprint per pixel, in
 /// parallel row bands (a 1280-wide preview of a 1440p capture is ~1M pixels).
-#[cfg_attr(not(any(target_os = "windows", target_os = "macos")), allow(dead_code))] // Windows and macOS capture.
+#[cfg_attr(not(any(target_os = "windows", target_os = "macos", target_os = "ios")), allow(dead_code))] // Windows and macOS capture.
 pub(crate) fn downscale_bgra(
     frame: &RawFrame,
     width: usize,
@@ -1284,7 +1298,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "ios"))]
     fn a_final_pointer_update_reaches_the_preview_once_on_idle() {
         use std::time::{Duration, Instant};
         let start = Instant::now();
@@ -1626,7 +1640,7 @@ mod tests {
 
     /// OpenH264 from a BGRA picture (the fallback on Windows, the only encoder on macOS):
     /// scaled into the stream's size, a keyframe on request, decodable by viewers.
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "ios"))]
     #[test]
     fn software_encoder_scales_bgra_into_the_stream_size() {
         let settings =

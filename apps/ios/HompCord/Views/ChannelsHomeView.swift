@@ -183,7 +183,8 @@ struct ChannelsHomeView: View {
     private func open(_ id: String) {
         guard var channel = channels.first(where: { $0.id == id && !$0.isCategory }) else { return }
         if channel.isVoice {
-            store.toastInfo = "Голосові канали поки доступні в застосунку Discord."
+            channel.guildId = store.selectedGuildId
+            store.offerCall(channel)
             return
         }
         channel.guildId = store.selectedGuildId

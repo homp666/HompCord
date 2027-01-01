@@ -16,6 +16,14 @@ enum ConnectionState: Equatable {
 
 @MainActor
 final class HompStore: ObservableObject {
+    @Published var call = CallState()
+    @Published var incoming: DiscordChannel?
+    @Published var pendingCall: DiscordChannel?
+    @Published var liveStreams: [String: String] = [:]
+    var ongoingDMs = Set<String>()
+    var permissionRequest: UUID?
+    let capture = AppCapture()
+
     @Published var mode: SessionMode = .signedOut
     @Published var connection: ConnectionState = .offline
     @Published var currentUser: DiscordUser?
@@ -177,6 +185,7 @@ final class HompStore: ObservableObject {
     }
 
     private func resetSessionData() {
+        resetCalls()
         sessionGeneration &+= 1
         receivedReady = false
         drafts.removeAll()
@@ -198,11 +207,15 @@ final class HompStore: ObservableObject {
     private func handleCoreEvent(_ event: [String: Any]) {
         let type = event["type"] as? String ?? ""
         switch type {
+        case "media":
+            handleMedia(event)
         case "connecting":
+            resetCalls()
             connection = .connecting
         case "connected":
             connection = .connected
         case "disconnected":
+            resetCalls()
             let reason = event["reason"] as? String ?? "З'єднання втрачено"
             connection = .disconnected(reason)
         case "token_refreshed":
@@ -239,6 +252,7 @@ final class HompStore: ObservableObject {
     }
 
     private func handleDispatch(name: String, data: Any?) {
+        if let event = data as? [String: Any] { observeCalls(name, event) }
         switch name {
         case "READY":
             guard let dict = data as? [String: Any] else { return }

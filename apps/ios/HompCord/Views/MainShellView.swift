@@ -64,6 +64,7 @@ struct MainShellView: View {
                 .tag(3)
         }
         .safeAreaInset(edge: .top, spacing: 0) {
+            CallBar()
             if store.mode == .live && (store.connection != .connected || !store.receivedReady) {
                 HStack(spacing: 10) {
                     if store.connection == .connecting || store.connection == .connected {

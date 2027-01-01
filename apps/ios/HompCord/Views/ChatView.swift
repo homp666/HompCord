@@ -227,6 +227,11 @@ struct ChatView: View {
                     .padding(.leading, 6)
             }
             Spacer(minLength: 0)
+            if channel.isDM {
+                Button { store.offerCall(channel) } label: {
+                    Image(systemName: "phone.fill").frame(width: 34, height: 44)
+                }.accessibilityLabel("Голосовий дзвінок").accessibilityIdentifier("call.dm")
+            }
             Button { showPins = true } label: { DesktopIcon("\u{E718}", "Закріплені") }
             if channel.guildId != nil {
                 Button { showMembers = true } label: { DesktopIcon("\u{E716}", "Учасники") }

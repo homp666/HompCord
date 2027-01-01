@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -13,6 +14,9 @@ extern "C" {
  * Passing NULL is a safe no-op.
  */
 void homp_string_free(char *ptr);
+char *homp_call(const char *request);
+void homp_replay_frame(const uint8_t *data, uint32_t width, uint32_t height, size_t stride, size_t len);
+uint64_t homp_watch_frame(uint64_t last, uint8_t *output, size_t capacity, uint32_t *width, uint32_t *height);
 
 /**
  * Initialize the Rust runtime, plugin system, and identity configuration.

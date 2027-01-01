@@ -18,6 +18,10 @@ final class HompCoreBridge: @unchecked Sendable {
 
     private init() {}
 
+    func call(_ request: [String: Any]) throws {
+        _ = try decodeResult(homp_call(jsonString(request)))
+    }
+
     private func takeString(_ ptr: UnsafeMutablePointer<CChar>?) -> String? {
         guard let ptr else { return nil }
         defer { homp_string_free(ptr) }

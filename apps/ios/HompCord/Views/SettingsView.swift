@@ -225,7 +225,7 @@ struct SettingsDetail: View {
                         .listRowBackground(palette.bgCard)
                     LabeledContent("Ліцензія", value: "PolyForm Noncommercial 1.0.0")
                         .listRowBackground(palette.bgCard)
-                    Text("Неофіційний клієнт Discord. Голосові дзвінки, Go Live та офлайн-перекладач поки недоступні.")
+                    Text("Неофіційний клієнт Discord. Дзвінки та Go Live на iOS працюють у тестовому режимі. Для показу вмісту HompCord потрібен дозвіл ReplayKit.")
                         .font(.caption2)
                         .foregroundStyle(palette.textMuted)
                         .listRowBackground(palette.bgCard)

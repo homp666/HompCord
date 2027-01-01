@@ -73,6 +73,7 @@ struct HompCordApp: App {
                 Text(store.toastInfo ?? "")
             }
             .onChange(of: scenePhase) { phase in
+                if phase == .background { store.stopBroadcast() }
                 if phase == .background && store.appLockEnabled {
                     store.isAppLocked = true
                 }

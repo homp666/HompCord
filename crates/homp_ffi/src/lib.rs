@@ -4,6 +4,7 @@
 //! UTF-8 JSON strings that callers must release with `homp_string_free`.
 
 pub use homp_mobile::{hc_gradient_presets, hc_nitro_catalog, hc_ui_free, hc_ui_input, hc_ui_new, hc_ui_render};
+mod calls;
 mod demo;
 mod account;
 mod mobile_ready;
@@ -83,6 +84,7 @@ struct CoreState {
     http: Http,
     plugins: Mutex<HompPlugins>,
     events: std::sync::Arc<EventQueue>,
+    calls: Mutex<calls::Calls>,
     gateway_tx: Mutex<Option<UnboundedSender<GatewayCommand>>>,
     gateway_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
     demo: Mutex<Option<DemoState>>,
@@ -139,7 +141,12 @@ impl CoreState {
         self.demo.lock().ok().is_some_and(|d| d.is_some())
     }
 
+    fn reset_calls(&self) {
+        if let Ok(mut calls) = self.calls.lock() { calls.reset(self); }
+    }
+
     fn stop_session(&self) {
+        self.reset_calls();
         if let Ok(mut tx) = self.gateway_tx.lock() {
             if let Some(sender) = tx.take() {
                 let _ = sender.send(GatewayCommand::Shutdown);
@@ -159,6 +166,11 @@ impl CoreState {
     }
 
     fn process_incoming_dispatch(&self, name: &str, mut data: Value) {
+        if matches!(name, "READY" | "VOICE_STATE_UPDATE" | "VOICE_SERVER_UPDATE" | "STREAM_CREATE"
+            | "STREAM_SERVER_UPDATE" | "STREAM_DELETE" | "CALL_DELETE") {
+            if let Ok(mut calls) = self.calls.lock() { calls.dispatch(self, name, &data); }
+            if matches!(name, "VOICE_SERVER_UPDATE" | "STREAM_SERVER_UPDATE") { return; }
+        }
         match name {
             "READY" => {
                 mobile_ready::expand(&mut data);
@@ -344,6 +356,7 @@ pub extern "C" fn homp_init(
             http: Http::new(None),
             plugins: Mutex::new(loaded_plugins),
             events: std::sync::Arc::new(EventQueue::new()),
+            calls: Mutex::default(),
             gateway_tx: Mutex::new(None),
             gateway_task: Mutex::new(None),
             demo: Mutex::new(None),
@@ -526,6 +539,7 @@ pub extern "C" fn homp_start_session(token: *const c_char, status: *const c_char
                 let Some(st) = CORE.get() else { return };
                 match ev {
                     GatewayEvent::Connecting => {
+                        st.reset_calls();
                         st.http.set_session_live(false);
                         events.push(json!({ "type": "connecting" }));
                     }
@@ -541,14 +555,17 @@ pub extern "C" fn homp_start_session(token: *const c_char, status: *const c_char
                         st.process_incoming_dispatch(&name, data);
                     }
                     GatewayEvent::Disconnected { reason } => {
+                        st.reset_calls();
                         st.http.set_session_live(false);
                         events.push(json!({ "type": "disconnected", "reason": reason }));
                     }
                     GatewayEvent::AuthFailed => {
+                        st.reset_calls();
                         st.http.set_session_live(false);
                         events.push(json!({ "type": "auth_failed", "reason": "Gateway rejected login (4004)" }));
                     }
                     GatewayEvent::Fatal(reason) => {
+                        st.reset_calls();
                         st.http.set_session_live(false);
                         events.push(json!({ "type": "fatal", "reason": reason }));
                     }

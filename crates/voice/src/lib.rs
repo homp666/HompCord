@@ -1686,3 +1686,21 @@ mod tests {
         assert!(screen_thumbnail(&garbage, 160).is_none());
     }
 }
+
+#[cfg(target_os = "ios")]
+pub use screen::replay::submit as submit_replay_frame;
+
+/// Only the iOS host can supply pictures after the user starts ReplayKit.
+#[cfg(target_os = "ios")]
+pub fn replay_source(width: u32, height: u32) -> Option<ScreenSource> {
+    if !(16..=4096).contains(&width) || !(16..=4096).contains(&height) {
+        return None;
+    }
+    Some(ScreenSource {
+        id: screen::SourceId::Display((u64::from(width) << 32) | u64::from(height)).encode(),
+        name: "HompCord".into(),
+        is_window: false,
+        system_picker: false,
+        picked: None,
+    })
+}
